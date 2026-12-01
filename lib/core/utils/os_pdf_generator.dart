@@ -101,25 +101,7 @@ class OsPdfGenerator {
       pw.SizedBox(height: 12),
       
       _buildSectionTitle('Reporte de Trabajo'),
-      pw.TableHelper.fromTextArray(
-        context: null, // table inside MultiPage will get context automatically or we can just omit it if not needed, actually fromTextArray requires Context context
-        border: pw.TableBorder.all(color: PdfColors.grey300),
-        columnWidths: {
-          0: const pw.FlexColumnWidth(1),
-          1: const pw.FlexColumnWidth(2.5),
-        },
-        cellAlignment: pw.Alignment.centerLeft,
-        headerDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-        headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
-        cellStyle: const pw.TextStyle(fontSize: 10),
-        data: [
-          ['Concepto', 'Descripción'],
-          ['Trabajo Ejecutado', os.trabajoEjecutado ?? ''],
-          ['Problemas Encontrados', os.problemas ?? ''],
-          ['Insumos Utilizados', os.insumosUtilizados ?? ''],
-          ['Observaciones', os.observacionesGasfitero ?? ''],
-        ].where((row) => row[1].toString().trim().isNotEmpty).toList(),
-      ),
+      _buildTrabajoTable(os, null),
       pw.SizedBox(height: 12),
     ];
 
@@ -204,25 +186,7 @@ class OsPdfGenerator {
           // Actualizamos el contexto de la tabla inyectándolo de nuevo
           final tableIndex = mainContent.indexWhere((w) => w is pw.Table);
           if (tableIndex != -1) {
-            mainContent[tableIndex] = pw.TableHelper.fromTextArray(
-              context: context,
-              border: pw.TableBorder.all(color: PdfColors.grey300),
-              columnWidths: {
-                0: const pw.FlexColumnWidth(1),
-                1: const pw.FlexColumnWidth(2.5),
-              },
-              cellAlignment: pw.Alignment.centerLeft,
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-              headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
-              cellStyle: const pw.TextStyle(fontSize: 10),
-              data: [
-                ['Concepto', 'Descripción'],
-                ['Trabajo Ejecutado', os.trabajoEjecutado ?? ''],
-                ['Problemas Encontrados', os.problemas ?? ''],
-                ['Insumos Utilizados', os.insumosUtilizados ?? ''],
-                ['Observaciones', os.observacionesGasfitero ?? ''],
-              ].where((row) => row[1].toString().trim().isNotEmpty).toList(),
-            );
+            mainContent[tableIndex] = _buildTrabajoTable(os, context);
           }
           return [
             ...mainContent,
@@ -235,6 +199,31 @@ class OsPdfGenerator {
     );
 
     return pdf.save();
+  }
+
+  /// Tabla "Concepto / Descripción" del reporte de trabajo.
+  /// Omite las filas cuyo valor está vacío.
+  static pw.Widget _buildTrabajoTable(Os os, pw.Context? context) {
+    return pw.TableHelper.fromTextArray(
+      context: context,
+      border: pw.TableBorder.all(color: PdfColors.grey300),
+      columnWidths: {
+        0: const pw.FlexColumnWidth(1),
+        1: const pw.FlexColumnWidth(2.5),
+      },
+      cellAlignment: pw.Alignment.centerLeft,
+      headerDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+      headerStyle:
+          const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
+      cellStyle: const pw.TextStyle(fontSize: 10),
+      data: [
+        ['Concepto', 'Descripción'],
+        ['Trabajo Ejecutado', os.trabajoEjecutado ?? ''],
+        ['Problemas Encontrados', os.problemas ?? ''],
+        ['Insumos Utilizados', os.insumosUtilizados ?? ''],
+        ['Observaciones', os.observacionesGasfitero ?? ''],
+      ].where((row) => row[1].toString().trim().isNotEmpty).toList(),
+    );
   }
 
   static String _formatDate(String? date) {
