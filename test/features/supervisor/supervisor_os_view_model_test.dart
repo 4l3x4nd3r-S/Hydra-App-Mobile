@@ -55,7 +55,7 @@ void main() {
   test('cargarTodo en caso feliz: isLoading=false, errorMessage=null',
       () async {
     fakeSupervisorRepo.osList = [
-      Os(id: 1, numeroOrden: '0000001', estadoOrden: 'ASIGNADO')
+      const Os(id: 1, numeroOrden: '0000001', estadoOrden: 'ASIGNADO')
     ];
 
     await vm.cargarTodo();

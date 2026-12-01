@@ -255,7 +255,7 @@ class _NuevoReclamoBodyState extends State<_NuevoReclamoBody> {
                           ? null
                           : () async {
                               final ok = await vm.submit();
-                              if (ok && mounted) {
+                              if (ok && context.mounted) {
                                 ScaffoldMessenger.of(context)
                                     .showSnackBar(const SnackBar(
                                   content: Text('Reclamo creado exitosamente'),
@@ -263,7 +263,7 @@ class _NuevoReclamoBodyState extends State<_NuevoReclamoBody> {
                                 ));
                                 Navigator.pop(context, true);
                               } else if (!ok &&
-                                  mounted &&
+                                  context.mounted &&
                                   vm.fieldErrors.isNotEmpty) {
                                 ScaffoldMessenger.of(context)
                                     .showSnackBar(const SnackBar(

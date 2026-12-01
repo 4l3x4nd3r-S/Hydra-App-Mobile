@@ -110,7 +110,7 @@ class OsPdfGenerator {
         },
         cellAlignment: pw.Alignment.centerLeft,
         headerDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-        headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
+        headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
         cellStyle: const pw.TextStyle(fontSize: 10),
         data: [
           ['Concepto', 'Descripción'],
@@ -213,7 +213,7 @@ class OsPdfGenerator {
               },
               cellAlignment: pw.Alignment.centerLeft,
               headerDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
+              headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
               cellStyle: const pw.TextStyle(fontSize: 10),
               data: [
                 ['Concepto', 'Descripción'],
@@ -281,14 +281,14 @@ class OsPdfGenerator {
               child: pw.Center(
                 child: pw.Text(
                   'REPORTE DE ORDEN DE SERVICIO',
-                  style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
+                  style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
                   textAlign: pw.TextAlign.center,
                 ),
               ),
             ),
             pw.Text(
               'N° ${os.numeroOrden ?? os.id}',
-              style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700),
+              style: const pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700),
             ),
           ],
         ),
@@ -344,7 +344,7 @@ class OsPdfGenerator {
           child: signatureWidget ?? pw.SizedBox(),
         ),
         pw.SizedBox(height: 8),
-        pw.Text(title, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.black)),
+        pw.Text(title, style: const pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.black)),
       ],
     );
   }
@@ -358,7 +358,7 @@ class OsPdfGenerator {
         decoration: const pw.BoxDecoration(color: PdfColors.grey200),
         child: pw.Text(
           title.toUpperCase(),
-          style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
+          style: const pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
         ),
       ),
     );
@@ -372,7 +372,7 @@ class OsPdfGenerator {
         children: [
           pw.SizedBox(
             width: 120,
-            child: pw.Text('$label:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
+            child: pw.Text('$label:', style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
           ),
           pw.Expanded(
             child: pw.Text(value.isEmpty ? 'N/A' : value, style: const pw.TextStyle(fontSize: 11)),

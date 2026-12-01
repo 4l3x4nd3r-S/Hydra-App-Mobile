@@ -142,10 +142,10 @@ void main() {
 
     test('reclamosPendientes filtra por estado PENDIENTE', () async {
       fakeRepo.reclamos = [
-        Reclamo(id: 1, estado: 'PENDIENTE'),
-        Reclamo(id: 2, estado: 'ASIGNADO'),
-        Reclamo(id: 3, estado: 'PENDIENTE'),
-        Reclamo(id: 4, estado: 'ATENDIDO'),
+        const Reclamo(id: 1, estado: 'PENDIENTE'),
+        const Reclamo(id: 2, estado: 'ASIGNADO'),
+        const Reclamo(id: 3, estado: 'PENDIENTE'),
+        const Reclamo(id: 4, estado: 'ATENDIDO'),
       ];
       await vm.cargarTodo();
 
@@ -157,11 +157,11 @@ void main() {
     test('reclamosAsignados incluye ASIGNADO, EN PROCESO y EN_PROCESO',
         () async {
       fakeRepo.reclamos = [
-        Reclamo(id: 1, estado: 'PENDIENTE'),
-        Reclamo(id: 2, estado: 'ASIGNADO'),
-        Reclamo(id: 3, estado: 'EN PROCESO'),
-        Reclamo(id: 4, estado: 'EN_PROCESO'),
-        Reclamo(id: 5, estado: 'ATENDIDO'),
+        const Reclamo(id: 1, estado: 'PENDIENTE'),
+        const Reclamo(id: 2, estado: 'ASIGNADO'),
+        const Reclamo(id: 3, estado: 'EN PROCESO'),
+        const Reclamo(id: 4, estado: 'EN_PROCESO'),
+        const Reclamo(id: 5, estado: 'ATENDIDO'),
       ];
       await vm.cargarTodo();
 
@@ -172,11 +172,11 @@ void main() {
 
     test('reclamosCerrados incluye ATENDIDO, RECHAZADO, COMPLETADO', () async {
       fakeRepo.reclamos = [
-        Reclamo(id: 1, estado: 'PENDIENTE'),
-        Reclamo(id: 2, estado: 'ATENDIDO'),
-        Reclamo(id: 3, estado: 'RECHAZADO'),
-        Reclamo(id: 4, estado: 'COMPLETADO'),
-        Reclamo(id: 5, estado: 'ASIGNADO'),
+        const Reclamo(id: 1, estado: 'PENDIENTE'),
+        const Reclamo(id: 2, estado: 'ATENDIDO'),
+        const Reclamo(id: 3, estado: 'RECHAZADO'),
+        const Reclamo(id: 4, estado: 'COMPLETADO'),
+        const Reclamo(id: 5, estado: 'ASIGNADO'),
       ];
       await vm.cargarTodo();
 
@@ -187,8 +187,8 @@ void main() {
 
     test('reclamos sin estado (null) caen en PENDIENTES', () async {
       fakeRepo.reclamos = [
-        Reclamo(id: 1, estado: null),
-        Reclamo(id: 2, estado: 'ASIGNADO'),
+        const Reclamo(id: 1, estado: null),
+        const Reclamo(id: 2, estado: 'ASIGNADO'),
       ];
       await vm.cargarTodo();
 
@@ -224,13 +224,13 @@ void main() {
 
   group('Notificacion en modo silent', () {
     test('cargarTodo(silent: true) notifica a los listeners', () async {
-      fakeRepo.reclamos = [Reclamo(id: 1, estado: 'PENDIENTE')];
+      fakeRepo.reclamos = [const Reclamo(id: 1, estado: 'PENDIENTE')];
       await vm.cargarTodo();
 
       var listenerCalled = false;
       vm.addListener(() => listenerCalled = true);
 
-      fakeRepo.reclamos = [Reclamo(id: 2, estado: 'ASIGNADO')];
+      fakeRepo.reclamos = [const Reclamo(id: 2, estado: 'ASIGNADO')];
       await vm.cargarTodo(silent: true);
 
       expect(listenerCalled, true);
@@ -241,16 +241,16 @@ void main() {
     test('cargarTodo(silent: true) actualiza getters con datos nuevos',
         () async {
       fakeRepo.reclamos = [
-        Reclamo(id: 1, estado: 'PENDIENTE'),
-        Reclamo(id: 2, estado: 'PENDIENTE'),
+        const Reclamo(id: 1, estado: 'PENDIENTE'),
+        const Reclamo(id: 2, estado: 'PENDIENTE'),
       ];
       await vm.cargarTodo();
       expect(vm.reclamosPendientes.length, 2);
       expect(vm.reclamosAsignados.length, 0);
 
       fakeRepo.reclamos = [
-        Reclamo(id: 1, estado: 'PENDIENTE'),
-        Reclamo(id: 2, estado: 'ASIGNADO'),
+        const Reclamo(id: 1, estado: 'PENDIENTE'),
+        const Reclamo(id: 2, estado: 'ASIGNADO'),
       ];
       await vm.cargarTodo(silent: true);
 

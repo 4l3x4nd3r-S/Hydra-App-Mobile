@@ -99,7 +99,7 @@ Future<void> main() async {
       headers: manHeaders,
       body: jsonEncode({
         'trabajo_ejecutado': 'Reparación de fuga completada (Prueba E2E)',
-        'fecha_ejecucion_inicio': DateTime.now().subtract(Duration(hours: 1)).toIso8601String(),
+        'fecha_ejecucion_inicio': DateTime.now().subtract(const Duration(hours: 1)).toIso8601String(),
         'fecha_ejecucion_fin': DateTime.now().toIso8601String(),
         'latitud': -12.5,
         'longitud': -69.2,

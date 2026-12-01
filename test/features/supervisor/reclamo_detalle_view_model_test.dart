@@ -45,7 +45,7 @@ class FakeCreateOsFromReclamoUseCase extends CreateOsFromReclamoUseCase {
 void main() {
   late FakeCreateOsFromReclamoUseCase fakeUseCase;
   late ReclamoDetalleViewModel vm;
-  final testReclamo = Reclamo(
+  final testReclamo = const Reclamo(
     id: 10,
     formato: 'Anexo 6',
     codigoSolicitud: '00010',
@@ -164,15 +164,15 @@ void main() {
 
   test('Anexo 6 filtra únicamente cuadrillas de Alcantarillado', () {
     final cuadrillas = [
-      Cuadrilla(
+      const Cuadrilla(
         id: 1,
         especialidad: 'Agua',
-        lider: const Gasfitero(id: 1, nombre: 'Líder Agua'),
+        lider: Gasfitero(id: 1, nombre: 'Líder Agua'),
       ),
-      Cuadrilla(
+      const Cuadrilla(
         id: 2,
         especialidad: 'Alcantarillado',
-        lider: const Gasfitero(id: 2, nombre: 'Líder Alcantarillado'),
+        lider: Gasfitero(id: 2, nombre: 'Líder Alcantarillado'),
       ),
     ];
 

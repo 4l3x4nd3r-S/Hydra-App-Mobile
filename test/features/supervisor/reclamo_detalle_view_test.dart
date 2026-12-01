@@ -14,7 +14,7 @@ import '../../helpers/fake_catalog_repository.dart';
 import 'reclamo_detalle_view_model_test.dart';
 
 class TestAppColors extends AppColors {
-  TestAppColors()
+  const TestAppColors()
       : super(
           primary: const Color(0xFF0A2472),
           background: const Color(0xFFF5F7FA),
@@ -27,7 +27,7 @@ class TestAppColors extends AppColors {
 }
 
 void main() {
-  final testReclamo = Reclamo(
+  final testReclamo = const Reclamo(
     id: 1,
     formato: 'Anexo 6',
     codigoSolicitud: '00001',
@@ -44,21 +44,21 @@ void main() {
   );
 
   final testCuadrillas = [
-    Cuadrilla(
+    const Cuadrilla(
       id: 1,
       codigoGrupo: 'Grupo #1',
       especialidad: 'Agua',
       lider: Gasfitero(id: 1, nombre: 'Lider Uno'),
       apoyos: [Gasfitero(id: 2, nombre: 'Apoyo Uno')],
     ),
-    Cuadrilla(
+    const Cuadrilla(
       id: 2,
       codigoGrupo: 'Grupo #2',
       especialidad: 'Alcantarillado',
       lider: Gasfitero(id: 3, nombre: 'Lider Dos'),
       apoyos: [Gasfitero(id: 4, nombre: 'Apoyo Dos')],
     ),
-    Cuadrilla(
+    const Cuadrilla(
       id: 3,
       codigoGrupo: 'Grupo individual',
       especialidad: 'Alcantarillado',
@@ -74,7 +74,7 @@ void main() {
   }) {
     return MaterialApp(
       theme: ThemeData(
-        extensions: [TestAppColors()],
+        extensions: const [TestAppColors()],
       ),
       home: MultiProvider(
         providers: [

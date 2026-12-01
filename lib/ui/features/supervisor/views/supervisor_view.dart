@@ -207,13 +207,13 @@ class _SupervisorBodyState extends State<_SupervisorBody>
                   ),
                 ),
                 const PopupMenuDivider(),
-                PopupMenuItem(
+                const PopupMenuItem(
                   value: 'logout',
                   child: Row(
                     children: [
                       Icon(Icons.logout_rounded,
                           color: Colors.redAccent, size: 20),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Text('Cerrar Sesión',
                           style: TextStyle(
                               color: Colors.redAccent,
@@ -735,7 +735,7 @@ class _SupervisorBodyState extends State<_SupervisorBody>
           final creada = await showNuevaCuadrillaModal(context);
           if (creada == true) {
             await vm.cargarTodo(silent: false);
-            if (context.mounted) {
+            if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Cuadrilla creada correctamente'),

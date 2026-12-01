@@ -62,7 +62,7 @@ class AppColors extends ThemeExtension<AppColors> {
     primary: Color(0xFF60A5FA),
     onSurface: Colors.white,
     onSurfaceVariant: Color(0xFFB0B0B0),
-    onPrimary: const Color(0xFF0F172A),
+    onPrimary: Color(0xFF0F172A),
   );
 
   static const AppColors light = AppColors(
