@@ -1,14 +1,32 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 
-const String baseUrl = 'http://192.168.1.13:8000/api/v1';
+// Prueba E2E manual contra un backend local.
+// Las credenciales se leen de variables de entorno; nunca se escriben aquí.
+//   E2E_BASE_URL       (ej: http://192.168.1.13:8000/api/v1)
+//   E2E_SUP_CODIGO / E2E_SUP_PASSWORD   (supervisor)
+//   E2E_MAN_CODIGO / E2E_MAN_PASSWORD   (gasfitero)
+String _env(String name) {
+  final value = Platform.environment[name];
+  if (value == null || value.isEmpty) {
+    throw StateError('Falta la variable de entorno $name');
+  }
+  return value;
+}
+
+final String baseUrl = _env('E2E_BASE_URL');
+final String supCodigo = _env('E2E_SUP_CODIGO');
+final String supPassword = _env('E2E_SUP_PASSWORD');
+final String manCodigo = _env('E2E_MAN_CODIGO');
+final String manPassword = _env('E2E_MAN_PASSWORD');
 
 Future<void> main() async {
   try {
-    print('1. Login como Supervisor (SUP001)');
+    print('1. Login como Supervisor ($supCodigo)');
     final supLogin = await http.post(
       Uri.parse('$baseUrl/auth/login'),
-      body: {'codigo_empleado': 'SUP001', 'password': 'SUP001'},
+      body: {'codigo_empleado': supCodigo, 'password': supPassword},
     );
     if (supLogin.statusCode != 200) throw Exception('Fallo login supervisor');
     final supToken = jsonDecode(supLogin.body)['access_token'];
@@ -33,7 +51,7 @@ Future<void> main() async {
     final reclamoId = jsonDecode(resReclamo.body)['id'];
     print('  -> Reclamo creado con ID: $reclamoId');
 
-    print('3. Asignando a Cuadrilla de MAN003');
+    print('3. Asignando a Cuadrilla de $manCodigo');
     final resCuadrillas = await http.get(Uri.parse('$baseUrl/supervisor/cuadrillas'), headers: supHeaders);
     final List cuadrillas = jsonDecode(resCuadrillas.body);
     int? cuadrillaTargetId;
@@ -59,10 +77,10 @@ Future<void> main() async {
     final osId = jsonDecode(resAssign.body)['id'];
     print('  -> OS creada con ID: $osId');
 
-    print('4. Login como Gasfitero (MAN003)');
+    print('4. Login como Gasfitero ($manCodigo)');
     final manLogin = await http.post(
       Uri.parse('$baseUrl/auth/login'),
-      body: {'codigo_empleado': 'MAN003', 'password': 'MAN003'},
+      body: {'codigo_empleado': manCodigo, 'password': manPassword},
     );
     if (manLogin.statusCode != 200) throw Exception('Fallo login gasfitero');
     final manToken = jsonDecode(manLogin.body)['access_token'];

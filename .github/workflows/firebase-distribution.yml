@@ -27,18 +27,19 @@ jobs:
           java-version: '17'
 
       - name: Configurar Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: 'stable'
+          flutter-version: '3.50.0'
 
       - name: Instalar dependencias
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Compilar APK (Release)
         run: flutter build apk --release --dart-define-from-file=config/production.json
 
       - name: Subir a Firebase App Distribution
-        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        uses: wzieba/Firebase-Distribution-Github-Action@bd494989dd4bec0343f78adee87fe66e48279ad6 # v1.7.1
         with:
           appId: '1:707987982583:android:bad26cdade7dd52f0d2bf2'
           token: ${{ secrets.FIREBASE_TOKEN }}

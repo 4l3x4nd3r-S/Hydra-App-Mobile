@@ -9,7 +9,6 @@ ios/.symlinks/
 ios/Pods/
 android/.gradle/
 *.iml
-*.lock
 .DS_Store
 .env
 .agents
