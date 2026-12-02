@@ -200,4 +200,51 @@ void main() {
     viewModel.dispose();
     await repository.close();
   });
+
+  test('las O.S. programadas para otro día no aparecen hasta ese día',
+      () async {
+    final repository = _FakeOsRepository(
+      orders: const [
+        // Asignada hoy para hoy.
+        Os(
+            id: 1,
+            estadoOrden: 'ASIGNADO',
+            fechaProgramacion: '2026-12-02T08:00:00'),
+        // Hoy a última hora (en UTC ya sería mañana): sigue siendo de hoy.
+        Os(
+            id: 2,
+            estadoOrden: 'ASIGNADO',
+            fechaProgramacion: '2026-12-02T23:30:00'),
+        // Programada para mañana: todavía no se muestra.
+        Os(
+            id: 3,
+            estadoOrden: 'ASIGNADO',
+            fechaProgramacion: '2026-12-03T07:00:00'),
+        // Atrasada: se muestra.
+        Os(
+            id: 4,
+            estadoOrden: 'ASIGNADO',
+            fechaProgramacion: '2026-11-20T09:00:00'),
+      ],
+      reports: [],
+    );
+    var ahora = DateTime.parse('2026-12-02T15:00:00-05:00');
+    final viewModel = OsInboxViewModel(
+      osRepository: repository,
+      authRepository: _FakeAuthRepository(),
+      startOsUseCase: _FakeStartOsUseCase(),
+      syncPendingReportsUseCase: _FakeSyncPendingReportsUseCase(),
+      now: () => ahora,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.osActivas.map((os) => os.id), [1, 2, 4]);
+
+    // Al día siguiente ya aparece.
+    ahora = DateTime.parse('2026-12-03T06:00:00-05:00');
+    expect(viewModel.osActivas.map((os) => os.id), [1, 2, 3, 4]);
+
+    viewModel.dispose();
+    await repository.close();
+  });
 }

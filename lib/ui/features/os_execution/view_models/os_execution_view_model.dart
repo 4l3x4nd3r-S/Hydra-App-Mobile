@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:location/location.dart' as loc;
 import 'package:image_picker/image_picker.dart';
 
 enum LocationError {
@@ -21,6 +22,21 @@ class OsExecutionViewModel extends ChangeNotifier {
   final SaveOsReportUseCase _saveOsReportUseCase;
   final SyncQueueStorageService _syncQueueStorageService;
   final DateTime Function() _clock;
+
+  /// Pide al sistema encender el GPS. Devuelve `true` si quedó encendido.
+  final Future<bool> Function() _activarGps;
+
+  /// Muestra el aviso de Android "¿Activar ubicación?" (Google Play
+  /// Services). Si no está disponible, devuelve `false` y se ofrece el
+  /// botón para abrir los ajustes, como antes.
+  static Future<bool> _pedirActivarGps() async {
+    try {
+      return await loc.Location().requestService();
+    } catch (_) {
+      return false;
+    }
+  }
+
   final DateTime _openedAt;
 
   final TextEditingController insumosController = TextEditingController();
@@ -87,9 +103,11 @@ class OsExecutionViewModel extends ChangeNotifier {
     required SaveOsReportUseCase saveOsReportUseCase,
     required SyncQueueStorageService syncQueueStorageService,
     DateTime Function()? clock,
+    Future<bool> Function()? activarGps,
   })  : _saveOsReportUseCase = saveOsReportUseCase,
         _syncQueueStorageService = syncQueueStorageService,
         _clock = clock ?? DateTime.now,
+        _activarGps = activarGps ?? _pedirActivarGps,
         _openedAt = (clock ?? DateTime.now)().toLocal() {
     _cargaInicial = _initDraft();
 
@@ -472,6 +490,10 @@ class OsExecutionViewModel extends ChangeNotifier {
 
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        // Aviso nativo "¿Activar ubicación?": un toque, sin salir de la app.
+        serviceEnabled = await _activarGps();
+      }
       if (!serviceEnabled) {
         _lastLocationError = LocationError.serviceDisabled;
         throw Exception(

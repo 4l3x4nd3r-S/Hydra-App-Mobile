@@ -51,6 +51,8 @@ void main() {
               id: 3, numeroOrden: '0000003', estadoOrden: 'COMPLETADO')
         ],
         showOperationalDetails: showOperationalDetails,
+        // Mismo día que las órdenes de prueba: quedan en el grupo "Hoy".
+        now: () => DateTime.parse('2026-08-13T15:00:00-05:00'),
         onTapActiva: onTap,
         onTapArchivada: onTap,
       )),
@@ -68,7 +70,8 @@ void main() {
     expect(find.text('EN_PROCESO'), findsNothing);
     expect(find.text('Fuga de agua'), findsOneWidget);
     expect(find.text('Las Orquídeas 123'), findsOneWidget);
-    expect(find.text('13/08/2026 · 12:10 AM'), findsOneWidget);
+    expect(find.text('Asignada: Hoy, 12:10 AM'), findsOneWidget);
+    expect(find.text('HOY'), findsOneWidget);
     expect(find.textContaining('Mario'), findsNothing);
     expect(find.textContaining('OP-1'), findsNothing);
     await tester.tap(find.text('Fuga de agua'));

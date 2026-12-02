@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../domain/models/os.dart';
 import '../../../core/theme/app_colors.dart';
+import '../os_date_groups.dart';
 import 'os_list_tile.dart';
 
 class OsInboxContent extends StatefulWidget {
@@ -18,6 +19,9 @@ class OsInboxContent extends StatefulWidget {
   final Future<void> Function()? onSync;
   final bool showOperationalDetails;
 
+  /// Reloj para calcular "Hoy", "Ayer"…; se inyecta en las pruebas.
+  final DateTime Function() now;
+
   const OsInboxContent({
     super.key,
     required this.osActivas,
@@ -33,14 +37,46 @@ class OsInboxContent extends StatefulWidget {
     this.isSyncing = false,
     this.onSync,
     this.showOperationalDetails = true,
+    this.now = DateTime.now,
   });
 
   @override
   State<OsInboxContent> createState() => _OsInboxContentState();
 }
 
-class _OsInboxContentState extends State<OsInboxContent> {
+class _OsInboxContentState extends State<OsInboxContent>
+    with WidgetsBindingObserver {
   int _selectedSubTabIndex = 0;
+
+  /// Grupos que el usuario abrió o cerró a mano (id -> plegado).
+  final Map<String, bool> _plegados = {};
+
+  /// Día con el que se armaron los grupos; si cambia, se reagrupa.
+  late DateTime _diaMostrado = widget.now();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Al volver a la app otro día, "Hoy" pasa a "Ayer" y se piden las
+  /// órdenes que ya corresponden al nuevo día.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final ahora = widget.now();
+    if (diasDesde(_diaMostrado, ahora) != 0) {
+      setState(() => _diaMostrado = ahora);
+      widget.onRefresh?.call();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +230,7 @@ class _OsInboxContentState extends State<OsInboxContent> {
                         'No hay ordenes de servicio activas',
                         Icons.engineering_outlined,
                         widget.onTapActiva,
+                        activas: true,
                       ),
                       _buildListaPorEstado(
                         c,
@@ -201,6 +238,7 @@ class _OsInboxContentState extends State<OsInboxContent> {
                         'No hay ordenes de servicio archivadas',
                         Icons.archive_outlined,
                         widget.onTapArchivada,
+                        activas: false,
                       ),
                     ],
                   ),
@@ -516,8 +554,9 @@ class _OsInboxContentState extends State<OsInboxContent> {
     List<Os> osList,
     String emptyMsg,
     IconData emptyIcon,
-    void Function(Os os)? onTap,
-  ) {
+    void Function(Os os)? onTap, {
+    required bool activas,
+  }) {
     if (osList.isEmpty) {
       final child = ListView(
         children: [
@@ -549,46 +588,29 @@ class _OsInboxContentState extends State<OsInboxContent> {
       return child;
     }
 
+    final ahora = widget.now();
+    final grupos = activas
+        ? agruparActivas(osList, ahora)
+        : agruparArchivadas(osList, ahora);
+
+    // Lista plana: cada grupo aporta su encabezado y, si está abierto,
+    // sus tarjetas. Así ListView.builder sigue construyendo solo lo visible.
+    final items = <Object>[];
+    for (final grupo in grupos) {
+      items.add(grupo);
+      if (!_estaPlegado(grupo)) items.addAll(grupo.ordenes);
+    }
+
     final child = ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: osList.length,
+      itemCount: items.length,
       itemBuilder: (context, index) {
-        final os = osList[index];
-        final readOnly = !(widget.isLiderOfOs?.call(os) ?? true);
-
-        String? asignadoStr;
-        if (os.responsable != null) {
-          asignadoStr = os.responsable!.nombre ?? 'Sin nombre';
-        } else if (os.cuadrilla != null) {
-          final cu = os.cuadrilla!;
-          final nombreCompleto = cu.lider?.nombre ?? '';
-          final partesNombre = nombreCompleto.split(' ');
-          final primerNombre = partesNombre.isNotEmpty ? partesNombre[0] : '';
-          final primerApellido = partesNombre.length > 1 ? partesNombre[1] : '';
-          final codigoLimpio =
-              (cu.codigoGrupo ?? cu.id.toString()).replaceAll('#', '').trim();
-          asignadoStr =
-              '$codigoLimpio${primerNombre.isNotEmpty ? ' ($primerNombre $primerApellido)'.trimRight() : ''}';
-        } else if (os.cuadrillaId != null) {
-          asignadoStr = 'Cuadrilla ${os.cuadrillaId}';
+        final item = items[index];
+        if (item is OsGrupo) {
+          return _buildEncabezadoGrupo(c, item, primero: index == 0);
         }
-
-        return OsListTile(
-          showOperationalDetails: widget.showOperationalDetails,
-          data: OsListTileData(
-            id: os.id,
-            numeroOrden: os.numeroOrden,
-            fechaProgramacion: os.fechaProgramacion,
-            tipoProblema: os.reclamo?.tipoProblema,
-            descripcion: os.reclamo?.descripcion,
-            direccion: os.reclamo?.direccion,
-            asignadoA: asignadoStr,
-            estado: os.estadoOrden,
-            isReadOnly: readOnly,
-            onTap: onTap != null ? () => onTap(os) : null,
-          ),
-          c: c,
-        );
+        return _buildTarjeta(c, item as Os, onTap,
+            activas: activas, ahora: ahora);
       },
     );
 
@@ -597,5 +619,140 @@ class _OsInboxContentState extends State<OsInboxContent> {
     }
 
     return child;
+  }
+
+  bool _estaPlegado(OsGrupo grupo) =>
+      _plegados[grupo.id] ?? grupo.plegadoPorDefecto;
+
+  Widget _buildEncabezadoGrupo(AppColors c, OsGrupo grupo,
+      {required bool primero}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = grupo.esAlerta
+        ? (dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309))
+        : c.onSurfaceVariant;
+    final plegado = _estaPlegado(grupo);
+    final total = grupo.ordenes.length;
+
+    return Semantics(
+      button: true,
+      expanded: !plegado,
+      label: '${grupo.titulo}, $total ${total == 1 ? 'orden' : 'órdenes'}',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(() => _plegados[grupo.id] = !plegado),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(4, primero ? 4 : 12, 4, 8),
+          child: ConstrainedBox(
+            // Área táctil cómoda para usar con una mano.
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Row(
+              children: [
+                Icon(
+                  grupo.esAlerta
+                      ? Icons.warning_amber_rounded
+                      : Icons.event_note_outlined,
+                  size: 18,
+                  color: color,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    grupo.titulo.toUpperCase(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: color,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$total',
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  plegado
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_up_rounded,
+                  color: c.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTarjeta(
+    AppColors c,
+    Os os,
+    void Function(Os os)? onTap, {
+    required bool activas,
+    required DateTime ahora,
+  }) {
+    final readOnly = !(widget.isLiderOfOs?.call(os) ?? true);
+
+    String? asignadoStr;
+    if (os.responsable != null) {
+      asignadoStr = os.responsable!.nombre ?? 'Sin nombre';
+    } else if (os.cuadrilla != null) {
+      final cu = os.cuadrilla!;
+      final nombreCompleto = cu.lider?.nombre ?? '';
+      final partesNombre = nombreCompleto.split(' ');
+      final primerNombre = partesNombre.isNotEmpty ? partesNombre[0] : '';
+      final primerApellido = partesNombre.length > 1 ? partesNombre[1] : '';
+      final codigoLimpio =
+          (cu.codigoGrupo ?? cu.id.toString()).replaceAll('#', '').trim();
+      asignadoStr =
+          '$codigoLimpio${primerNombre.isNotEmpty ? ' ($primerNombre $primerApellido)'.trimRight() : ''}';
+    } else if (os.cuadrillaId != null) {
+      asignadoStr = 'Cuadrilla ${os.cuadrillaId}';
+    }
+
+    // Activas: cuándo se asignó y cuánto lleva pendiente.
+    // Archivadas: cuándo se terminó, sin alertas.
+    final fecha = activas ? fechaAsignacion(os) : fechaFinalizacion(os);
+    final etiqueta = fecha == null
+        ? null
+        : '${activas ? 'Asignada' : 'Terminada'}: ${fechaRelativa(fecha, ahora)}';
+
+    return OsListTile(
+      showOperationalDetails: widget.showOperationalDetails,
+      data: OsListTileData(
+        id: os.id,
+        numeroOrden: os.numeroOrden,
+        fechaEtiqueta: etiqueta,
+        antiguedad: activas && fecha != null
+            ? antiguedad(fecha, ahora)
+            : OsAntiguedad.normal,
+        tipoProblema: os.reclamo?.tipoProblema,
+        descripcion: os.reclamo?.descripcion,
+        direccion: os.reclamo?.direccion,
+        asignadoA: asignadoStr,
+        estado: os.estadoOrden,
+        isReadOnly: readOnly,
+        onTap: onTap != null ? () => onTap(os) : null,
+      ),
+      c: c,
+    );
   }
 }

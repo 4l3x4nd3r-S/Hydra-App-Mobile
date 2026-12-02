@@ -358,92 +358,10 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                                         hasError: vm.showValidationErrors &&
                                             pending == 3,
                                       ),
+                                      // "Información Adicional (Opcional)" oculta por ahora.
+                                      // Sus campos (problemas/soluciones, insumos, comentarios y
+                                      // observaciones) siguen en el view model para reactivarla.
                                       const SizedBox(height: 12),
-                                      Theme(
-                                        data: Theme.of(context).copyWith(
-                                            dividerColor: Colors.transparent),
-                                        child: ExpansionTile(
-                                          title: Text(
-                                              'Información Adicional (Opcional)',
-                                              style: TextStyle(
-                                                  color: c.primary,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 14)),
-                                          iconColor: c.primary,
-                                          collapsedIconColor: c.primary,
-                                          tilePadding:
-                                              const EdgeInsets.symmetric(
-                                                  horizontal: 12, vertical: 0),
-                                          childrenPadding:
-                                              const EdgeInsets.only(
-                                                  top: 12, bottom: 12),
-                                          collapsedShape:
-                                              RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            side: BorderSide(color: c.border),
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            side: BorderSide(color: c.primary),
-                                          ),
-                                          backgroundColor: c.surface,
-                                          collapsedBackgroundColor: c.surface,
-                                          children: [
-                                            Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 12),
-                                              child: Column(
-                                                children: [
-                                                  _buildTextField(
-                                                    c: c,
-                                                    controller: vm
-                                                        .problemasSolucionesController,
-                                                    label:
-                                                        'Problemas / Soluciones',
-                                                    hint:
-                                                        'Describa los problemas y soluciones...',
-                                                    maxLines: 3,
-                                                  ),
-                                                  const SizedBox(height: 12),
-                                                  _buildTextField(
-                                                    c: c,
-                                                    controller:
-                                                        vm.insumosController,
-                                                    label: 'Insumos utilizados',
-                                                    hint:
-                                                        'Describa los insumos...',
-                                                    maxLines: 2,
-                                                  ),
-                                                  const SizedBox(height: 12),
-                                                  _buildTextField(
-                                                    c: c,
-                                                    controller: vm
-                                                        .comentariosInstruccionesController,
-                                                    label:
-                                                        'Comentarios Especiales',
-                                                    hint:
-                                                        'Agregue comentarios...',
-                                                    maxLines: 2,
-                                                  ),
-                                                  const SizedBox(height: 12),
-                                                  _buildTextField(
-                                                    c: c,
-                                                    controller: vm
-                                                        .observacionesController,
-                                                    label: 'Observaciones',
-                                                    hint:
-                                                        'Observaciones generales...',
-                                                    maxLines: 2,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
                                       _buildConfirmStep(
                                         c: c,
                                         vm: vm,

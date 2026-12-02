@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/status_chip.dart';
+import '../os_date_groups.dart';
 
 class OsListTileData {
   final int id;
   final String? numeroOrden;
-  final String? fechaProgramacion;
   final String? tipoProblema;
   final String? descripcion;
   final String? direccion;
@@ -14,10 +14,16 @@ class OsListTileData {
   final bool isReadOnly;
   final VoidCallback? onTap;
 
+  /// Fecha ya redactada para mostrar ("Asignada: Hoy, 9:15 AM").
+  /// Si es `null` la orden no tiene fecha.
+  final String? fechaEtiqueta;
+
+  /// Cuánto tiempo lleva pendiente; pinta la barra lateral y la fecha.
+  final OsAntiguedad antiguedad;
+
   const OsListTileData({
     required this.id,
     this.numeroOrden,
-    this.fechaProgramacion,
     this.tipoProblema,
     this.descripcion,
     this.direccion,
@@ -25,6 +31,8 @@ class OsListTileData {
     this.estado,
     this.isReadOnly = false,
     this.onTap,
+    this.fechaEtiqueta,
+    this.antiguedad = OsAntiguedad.normal,
   });
 }
 
@@ -47,6 +55,9 @@ class OsListTile extends StatelessWidget {
     final address = data.direccion?.trim();
     final assignment = data.asignadoA?.trim();
     final problem = data.tipoProblema?.trim();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final alerta = _colorAlerta(data.antiguedad, dark);
+    final fechaColor = alerta ?? c.onSurfaceVariant;
 
     return Card(
       color: c.surface,
@@ -60,7 +71,13 @@ class OsListTile extends StatelessWidget {
       ),
       child: InkWell(
         onTap: data.onTap,
-        child: Padding(
+        child: Container(
+          // Barra lateral: solo aparece si la orden está atrasada.
+          decoration: alerta == null
+              ? null
+              : BoxDecoration(
+                  border: Border(left: BorderSide(color: alerta, width: 5)),
+                ),
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,14 +184,23 @@ class OsListTile extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.calendar_today_outlined,
-                      size: 16, color: c.onSurfaceVariant),
+                  Icon(
+                      alerta == null
+                          ? Icons.schedule_rounded
+                          : Icons.warning_amber_rounded,
+                      size: 16,
+                      color: fechaColor),
                   const SizedBox(width: 8),
                   Expanded(
                       child: Text(
-                    _formatFecha(data.fechaProgramacion),
+                    data.fechaEtiqueta ?? 'Sin fecha programada',
                     style: TextStyle(
-                        color: c.onSurfaceVariant, fontSize: 13, height: 1.35),
+                        color: fechaColor,
+                        fontSize: 13,
+                        height: 1.35,
+                        fontWeight: alerta == null
+                            ? FontWeight.normal
+                            : FontWeight.w600),
                   )),
                   if (data.onTap != null) ...[
                     const SizedBox(width: 12),
@@ -190,30 +216,16 @@ class OsListTile extends StatelessWidget {
     );
   }
 
-  String _formatFecha(String? fechaRaw) {
-    if (fechaRaw == null || fechaRaw.trim().isEmpty)
-      return 'Sin fecha programada';
-    try {
-      final date = DateTime.parse(fechaRaw).toLocal();
-      final dia = date.day.toString().padLeft(2, '0');
-      final mes = date.month.toString().padLeft(2, '0');
-      final anio = date.year.toString();
-
-      int hora = date.hour;
-      final minuto = date.minute.toString().padLeft(2, '0');
-      final ampm = hora >= 12 ? 'PM' : 'AM';
-
-      if (hora == 0) {
-        hora = 12;
-      } else if (hora > 12) {
-        hora -= 12;
-      }
-      final horaStr = hora.toString().padLeft(2, '0');
-
-      return '$dia/$mes/$anio · $horaStr:$minuto $ampm';
-    } catch (e) {
-      // In case it's not ISO format and already somewhat formatted
-      return fechaRaw;
+  /// `null` cuando no hay alerta. Tonos oscuros en tema claro para que el
+  /// texto tenga buen contraste a pleno sol.
+  static Color? _colorAlerta(OsAntiguedad antiguedad, bool dark) {
+    switch (antiguedad) {
+      case OsAntiguedad.normal:
+        return null;
+      case OsAntiguedad.atrasada:
+        return dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+      case OsAntiguedad.muyAtrasada:
+        return dark ? const Color(0xFFF87171) : const Color(0xFFB91C1C);
     }
   }
 

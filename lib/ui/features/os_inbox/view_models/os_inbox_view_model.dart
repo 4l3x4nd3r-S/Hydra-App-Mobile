@@ -6,6 +6,7 @@ import '../../../../domain/models/os.dart';
 import '../../../../domain/models/pending_sync_report.dart';
 import '../../../../domain/use_cases/start_os_use_case.dart';
 import '../../../../domain/use_cases/sync_pending_reports_use_case.dart';
+import '../os_date_groups.dart';
 
 class OsInboxViewModel extends ChangeNotifier {
   static const pendingSyncStatus = 'PENDIENTE DE SINCRONIZAR';
@@ -29,13 +30,21 @@ class OsInboxViewModel extends ChangeNotifier {
   int _queueLoadGeneration = 0;
   int _ordersLoadGeneration = 0;
 
+  final DateTime Function() _now;
+
+  /// Órdenes pendientes del técnico.
+  ///
+  /// Las programadas para un día posterior no se muestran hasta ese día.
+  /// El backend debería filtrarlas también: este filtro es solo un respaldo,
+  /// porque depende del reloj del celular.
   List<Os> get osActivas {
     final localOsIds = _colaLocal.map((r) => r.osId).toSet();
+    final ahora = _now();
     return _osList.where((os) {
       if (localOsIds.contains(os.id)) return false;
       final estado = os.estadoOrden?.toUpperCase();
       if (estado == 'COMPLETADO' || estado == 'ARCHIVADO') return false;
-      return true;
+      return esVisibleHoy(os, ahora);
     }).toList();
   }
 
@@ -141,10 +150,12 @@ class OsInboxViewModel extends ChangeNotifier {
     required AuthRepository authRepository,
     required StartOsUseCase startOsUseCase,
     required SyncPendingReportsUseCase syncPendingReportsUseCase,
+    DateTime Function() now = DateTime.now,
   })  : _osRepository = osRepository,
         _authRepository = authRepository,
         _startOsUseCase = startOsUseCase,
-        _syncPendingReportsUseCase = syncPendingReportsUseCase {
+        _syncPendingReportsUseCase = syncPendingReportsUseCase,
+        _now = now {
     _loadColaLocal();
     _cargarOsDelServidor();
     _cargarDatosUsuario();
