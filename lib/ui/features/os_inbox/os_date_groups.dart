@@ -6,6 +6,8 @@ import '../../../domain/models/os.dart';
 /// * ACTIVAS: por fecha de asignación (`fechaProgramacion`, que hoy coincide
 ///   con la creación y en el futuro será la fecha elegida por el supervisor).
 ///   Siempre son como máximo 4 grupos: Días anteriores · Ayer · Hoy · Sin fecha.
+///   Solo el grupo de "Hoy" empieza desplegado; los demás, plegados, para que
+///   el técnico vea primero el trabajo que le corresponde hoy.
 /// * ARCHIVADAS: por fecha de finalización. Hoy · Ayer · Esta semana y luego
 ///   un grupo por mes, plegado por defecto.
 
@@ -160,12 +162,23 @@ List<OsGrupo> agruparActivas(List<Os> ordenes, DateTime ahora) {
         titulo: 'Pendientes de días anteriores',
         ordenes: anteriores,
         esAlerta: true,
+        plegadoPorDefecto: true,
       ),
     if (ayer.isNotEmpty)
-      OsGrupo(id: 'activas-ayer', titulo: 'Ayer', ordenes: ayer),
+      OsGrupo(
+        id: 'activas-ayer',
+        titulo: 'Ayer',
+        ordenes: ayer,
+        plegadoPorDefecto: true,
+      ),
     if (hoy.isNotEmpty) OsGrupo(id: 'activas-hoy', titulo: 'Hoy', ordenes: hoy),
     if (sinFecha.isNotEmpty)
-      OsGrupo(id: 'activas-sin-fecha', titulo: 'Sin fecha', ordenes: sinFecha),
+      OsGrupo(
+        id: 'activas-sin-fecha',
+        titulo: 'Sin fecha',
+        ordenes: sinFecha,
+        plegadoPorDefecto: true,
+      ),
   ];
 }
 

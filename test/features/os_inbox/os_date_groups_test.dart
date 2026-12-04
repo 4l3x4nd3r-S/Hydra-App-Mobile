@@ -92,7 +92,12 @@ void main() {
         'Sin fecha',
       ]);
       expect(grupos.first.esAlerta, isTrue);
-      expect(grupos.every((g) => !g.plegadoPorDefecto), isTrue);
+      // Solo el grupo de hoy se muestra desplegado; el resto empieza plegado
+      // para que el técnico vea primero el trabajo del día.
+      expect(
+        grupos.map((g) => g.plegadoPorDefecto),
+        [true, true, false, true],
+      );
     });
 
     test('dentro de cada grupo atiende primero la más antigua', () {

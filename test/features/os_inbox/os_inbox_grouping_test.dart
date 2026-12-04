@@ -71,9 +71,19 @@ void main() {
         lessThan(_y(tester, 'AYER')));
     expect(_y(tester, 'AYER'), lessThan(_y(tester, 'HOY')));
 
-    // La más antigua primero dentro de "días anteriores".
+    // Solo "Hoy" empieza desplegado; lo demás queda plegado.
+    expect(find.text('Fuga de hoy'), findsOneWidget);
+    expect(find.text('Caja de hace 3 días'), findsNothing);
+    expect(find.text('Atoro de ayer'), findsNothing);
+
+    // Al desplegar, la más antigua primero dentro de "días anteriores".
+    await tester.tap(find.text('PENDIENTES DE DÍAS ANTERIORES'));
+    await tester.pumpAndSettle();
     expect(_y(tester, 'Medidor de hace 30 días'),
         lessThan(_y(tester, 'Caja de hace 3 días')));
+
+    await tester.tap(find.text('AYER'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Asignada: Hoy, 9:15 AM'), findsOneWidget);
     expect(find.text('Asignada: Ayer, 4:30 PM'), findsOneWidget);
@@ -89,14 +99,18 @@ void main() {
       (tester) async {
     await _pump(tester);
 
-    await tester.tap(find.text('PENDIENTES DE DÍAS ANTERIORES'));
-    await tester.pumpAndSettle();
+    // "Pendientes de días anteriores" empieza plegado.
     expect(find.text('Medidor de hace 30 días'), findsNothing);
     expect(find.text('Fuga de hoy'), findsOneWidget);
 
     await tester.tap(find.text('PENDIENTES DE DÍAS ANTERIORES'));
     await tester.pumpAndSettle();
     expect(find.text('Medidor de hace 30 días'), findsOneWidget);
+
+    await tester.tap(find.text('PENDIENTES DE DÍAS ANTERIORES'));
+    await tester.pumpAndSettle();
+    expect(find.text('Medidor de hace 30 días'), findsNothing);
+    expect(find.text('Fuga de hoy'), findsOneWidget);
   });
 
   testWidgets('ARCHIVADAS muestra lo reciente abierto y los meses plegados',
@@ -171,6 +185,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(recargas, 1);
     expect(find.text('AYER'), findsOneWidget);
+    // El grupo de ayer empieza plegado; se despliega para ver la orden.
+    expect(find.text('Asignada: Ayer, 9:15 AM'), findsNothing);
+    await tester.tap(find.text('AYER'));
+    await tester.pumpAndSettle();
     expect(find.text('Asignada: Ayer, 9:15 AM'), findsOneWidget);
   });
 
@@ -200,6 +218,11 @@ void main() {
     expect(find.text('Rosa Quispe'), findsOneWidget);
     expect(find.text('Cuadrilla 8'), findsOneWidget);
     expect(find.text('SIN FECHA'), findsOneWidget);
+
+    // El grupo "Sin fecha" empieza plegado.
+    expect(find.text('Sin fecha programada'), findsNothing);
+    await tester.tap(find.text('SIN FECHA'));
+    await tester.pumpAndSettle();
     expect(find.text('Sin fecha programada'), findsOneWidget);
   });
 }
