@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/fecha_servidor.dart';
 import '../../../../domain/models/os.dart';
 import '../../../../domain/use_cases/save_os_report_use_case.dart';
+import '../../../../data/repositories/os_repository.dart';
 import '../../../../data/services/sync_queue_storage_service.dart';
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
@@ -21,6 +23,7 @@ class OsExecutionViewModel extends ChangeNotifier {
   final Os os;
   final SaveOsReportUseCase _saveOsReportUseCase;
   final SyncQueueStorageService _syncQueueStorageService;
+  final OsRepository? _osRepository;
   final DateTime Function() _clock;
 
   /// Pide al sistema encender el GPS. Devuelve `true` si quedó encendido.
@@ -54,6 +57,10 @@ class OsExecutionViewModel extends ChangeNotifier {
 
   double? latitud;
   double? longitud;
+
+  /// Hora real (UTC ISO-8601) en que el celular tomó el GPS del Paso 1.
+  String? ubicacionCapturadaEn;
+
   bool isLocating = false;
 
   final List<String> _fotosProblema = [];
@@ -102,10 +109,12 @@ class OsExecutionViewModel extends ChangeNotifier {
     required this.os,
     required SaveOsReportUseCase saveOsReportUseCase,
     required SyncQueueStorageService syncQueueStorageService,
+    OsRepository? osRepository,
     DateTime Function()? clock,
     Future<bool> Function()? activarGps,
   })  : _saveOsReportUseCase = saveOsReportUseCase,
         _syncQueueStorageService = syncQueueStorageService,
+        _osRepository = osRepository,
         _clock = clock ?? DateTime.now,
         _activarGps = activarGps ?? _pedirActivarGps,
         _openedAt = (clock ?? DateTime.now)().toLocal() {
@@ -150,6 +159,7 @@ class OsExecutionViewModel extends ChangeNotifier {
 
         latitud = _aDouble(draft['latitud']);
         longitud = _aDouble(draft['longitud']);
+        ubicacionCapturadaEn = draft['ubicacion_capturada_en'] as String?;
 
         final pUrls = draft['fotos_problema_urls'] as String?;
         if (pUrls != null && pUrls.isNotEmpty) {
@@ -312,9 +322,24 @@ class OsExecutionViewModel extends ChangeNotifier {
     _showValidationErrors = false;
     _errorMsg = null;
     _recalcularPasoDesbloqueado();
+    if (paso == 0) {
+      // La hora de la toma se envía con el punto. Si el GPS vino de la orden
+      // (app reinstalada) no hay hora local: se usa la de la confirmación.
+      ubicacionCapturadaEn ??= DateTime.now().toUtc().toIso8601String();
+    }
     // La confirmación queda guardada: si la cámara o el sistema reinician la
     // pantalla, el paso sigue confirmado y no se le pide de nuevo.
     saveDraft();
+    final repo = _osRepository;
+    if (paso == 0 && repo != null && latitud != null && longitud != null) {
+      // En segundo plano: el gasfitero no espera ni ve errores de red.
+      unawaited(repo.sendLocation(
+        os.id,
+        latitud!,
+        longitud!,
+        ubicacionCapturadaEn!,
+      ));
+    }
     _notificar();
     return true;
   }
@@ -433,6 +458,7 @@ class OsExecutionViewModel extends ChangeNotifier {
       pasosConfirmados: _pasosConfirmados.isEmpty
           ? null
           : (_pasosConfirmados.toList()..sort()).join(','),
+      ubicacionCapturadaEn: ubicacionCapturadaEn,
     );
   }
 
@@ -524,6 +550,7 @@ class OsExecutionViewModel extends ChangeNotifier {
 
       latitud = position.latitude;
       longitud = position.longitude;
+      ubicacionCapturadaEn = DateTime.now().toUtc().toIso8601String();
       await saveDraft();
     } catch (e) {
       _errorMsg = e is Exception

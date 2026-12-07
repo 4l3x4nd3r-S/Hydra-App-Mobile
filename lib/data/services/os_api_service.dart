@@ -19,6 +19,14 @@ class OsApiService {
     return _apiClient.dio.post(ApiEndpoints.iniciarOrden(ordenId));
   }
 
+  Future<Response> registrarUbicacion(
+      int ordenId, Map<String, dynamic> body) async {
+    return _apiClient.dio.post(
+      ApiEndpoints.ubicacionOrden(ordenId),
+      data: body,
+    );
+  }
+
   Future<Response> finalizarOrden(
       int ordenId, Map<String, dynamic> body) async {
     return _apiClient.dio.post(
@@ -27,7 +35,8 @@ class OsApiService {
     );
   }
 
-  Future<Response> uploadImage(String filePath, {int? osId, String? categoria}) async {
+  Future<Response> uploadImage(String filePath,
+      {int? osId, String? categoria}) async {
     final Map<String, dynamic> formDataMap = {
       'file': await MultipartFile.fromFile(filePath),
     };
@@ -38,7 +47,7 @@ class OsApiService {
       formDataMap['categoria'] = categoria;
     }
     final formData = FormData.fromMap(formDataMap);
-    
+
     return _apiClient.dio.post(
       ApiEndpoints.uploads,
       data: formData,

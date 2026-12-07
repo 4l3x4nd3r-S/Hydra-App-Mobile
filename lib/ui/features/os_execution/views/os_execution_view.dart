@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../data/repositories/catalog_repository.dart';
+import '../../../../data/repositories/os_repository.dart';
 import '../../../../domain/models/os.dart';
 import '../../../../domain/use_cases/save_os_report_use_case.dart';
 import '../../../../data/services/sync_queue_storage_service.dart';
@@ -29,6 +30,7 @@ class OsExecutionView extends StatelessWidget {
         os: os,
         saveOsReportUseCase: context.read<SaveOsReportUseCase>(),
         syncQueueStorageService: context.read<SyncQueueStorageService>(),
+        osRepository: context.read<OsRepository>(),
       ),
       child: const _OsExecutionBody(),
     );

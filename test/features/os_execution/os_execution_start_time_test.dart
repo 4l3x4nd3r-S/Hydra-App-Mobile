@@ -39,6 +39,7 @@ class _DraftStorage implements SyncQueueStorageService {
     String? fechaEjecucionInicio,
     String? fechaEjecucionFin,
     String? pasosConfirmados,
+    String? ubicacionCapturadaEn,
   }) async {
     saves++;
     draft = {
@@ -55,6 +56,7 @@ class _DraftStorage implements SyncQueueStorageService {
       'fecha_ejecucion_inicio': fechaEjecucionInicio,
       'fecha_ejecucion_fin': fechaEjecucionFin,
       'pasos_confirmados': pasosConfirmados,
+      'ubicacion_capturada_en': ubicacionCapturadaEn,
     };
   }
 

@@ -98,8 +98,42 @@ class OsRepository {
     }
   }
 
-  Future<String?> uploadImage(String filePath, {int? osId, String? categoria}) async {
-    final response = await _osApiService.uploadImage(filePath, osId: osId, categoria: categoria);
+  /// Envía al backend el punto confirmado en el Paso 1. Nunca lanza: si no
+  /// hay red se guarda en la cola; si el servidor lo rechaza (400/403/404) se
+  /// descarta porque la O.S. se reprogramó o anuló y el cierre manda la
+  /// ubicación de todas formas.
+  Future<void> sendLocation(
+    int osId,
+    double lat,
+    double lon,
+    String capturadaEn,
+  ) async {
+    try {
+      await _osApiService.registrarUbicacion(osId, {
+        'latitud': lat,
+        'longitud': lon,
+        'capturada_en': capturadaEn,
+      });
+      await _syncQueueStorage.markOrderLocationSynced(osId);
+    } on DioException catch (e) {
+      if (e.response != null) {
+        await _syncQueueStorage.markOrderLocationSynced(osId);
+        return;
+      }
+      await _syncQueueStorage.savePendingOrderLocation(
+        osId: osId,
+        latitud: lat,
+        longitud: lon,
+        capturadaEn: capturadaEn,
+      );
+      _syncController.add(null);
+    }
+  }
+
+  Future<String?> uploadImage(String filePath,
+      {int? osId, String? categoria}) async {
+    final response = await _osApiService.uploadImage(filePath,
+        osId: osId, categoria: categoria);
     final statusCode = response.statusCode;
     if (statusCode != null && statusCode >= 200 && statusCode < 300) {
       return response.data['url'] as String;
@@ -161,6 +195,8 @@ class OsRepository {
     try {
       await _reconcileServerState();
       await _syncPendingOrderStarts();
+      // Después del inicio (el backend exige EN_PROCESO) y antes del cierre.
+      await _syncPendingOrderLocations();
       final pending = await _syncQueueStorage.getPending();
       for (final report in pending) {
         try {
@@ -204,9 +240,12 @@ class OsRepository {
             }
             await _syncQueueStorage.markSynced(osId);
             await _syncQueueStorage.markOrderStartSynced(osId);
-            
+            // El cierre ya lleva la ubicación: no hace falta reenviarla.
+            await _syncQueueStorage.markOrderLocationSynced(osId);
+
             // Eliminar los archivos locales para liberar espacio
-            final String? rutaEvidencias = report['ruta_carpeta_evidencias'] as String?;
+            final String? rutaEvidencias =
+                report['ruta_carpeta_evidencias'] as String?;
             if (rutaEvidencias != null && rutaEvidencias.isNotEmpty) {
               try {
                 final dir = Directory(rutaEvidencias);
@@ -234,9 +273,12 @@ class OsRepository {
     try {
       final pendingReports = await _syncQueueStorage.getPending();
       final pendingStarts = await _syncQueueStorage.getPendingOrderStarts();
+      final pendingLocations =
+          await _syncQueueStorage.getPendingOrderLocations();
       final localOrderIds = <int>{
         ...pendingReports.map((row) => row['os_id'] as int),
         ...pendingStarts.map((row) => row['os_id'] as int),
+        ...pendingLocations.map((row) => row['os_id'] as int),
       };
       if (localOrderIds.isEmpty) return;
 
@@ -251,6 +293,7 @@ class OsRepository {
         }
         if (serverStatus == 'COMPLETADO') {
           await _syncQueueStorage.markSynced(osId);
+          await _syncQueueStorage.markOrderLocationSynced(osId);
         }
         await _syncQueueStorage.upsertAssignedOrderCache(order);
       }
@@ -280,6 +323,31 @@ class OsRepository {
     }
   }
 
+  Future<void> _syncPendingOrderLocations() async {
+    final pendingLocations = await _syncQueueStorage.getPendingOrderLocations();
+    for (final location in pendingLocations) {
+      final osId = location['os_id'] as int;
+      try {
+        final response = await _osApiService.registrarUbicacion(osId, {
+          'latitud': location['latitud'],
+          'longitud': location['longitud'],
+          'capturada_en': location['capturada_en'],
+        });
+        final statusCode = response.statusCode;
+        if (statusCode != null && statusCode >= 200 && statusCode < 300) {
+          await _syncQueueStorage.markOrderLocationSynced(osId);
+        }
+      } on DioException catch (e) {
+        if (e.response != null) {
+          // El servidor lo rechazó (la O.S. se reprogramó o anuló): no se
+          // reintenta. El cierre manda la ubicación de todas formas.
+          await _syncQueueStorage.markOrderLocationSynced(osId);
+        }
+        // Sin red: la fila queda para el siguiente intento.
+      }
+    }
+  }
+
   Future<List<String>?> _uploadPendingPhotos({
     required int osId,
     required String? rawPaths,
@@ -288,18 +356,19 @@ class OsRepository {
     if (rawPaths == null || rawPaths.trim().isEmpty) return null;
 
     final photos = rawPaths.split(',');
-    
+
     final uploadTasks = photos.map((path) async {
       if (path.startsWith('/uploads') || path.startsWith('http')) {
         return path;
       }
-      
+
       String categoria = areProblemPhotos ? 'problemas' : 'soluciones';
       if (path.contains('signature_')) {
         categoria = 'firma';
       }
-      
-      final uploadedUrl = await uploadImage(path, osId: osId, categoria: categoria);
+
+      final uploadedUrl =
+          await uploadImage(path, osId: osId, categoria: categoria);
       if (uploadedUrl == null) {
         throw StateError('No se pudo subir una fotografía pendiente.');
       }
@@ -314,7 +383,7 @@ class OsRepository {
     } else {
       await _syncQueueStorage.updatePendingSolutionPhotos(osId, updatedPaths);
     }
-    
+
     return uploadedPhotos;
   }
 

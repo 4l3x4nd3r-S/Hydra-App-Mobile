@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:hydra/data/repositories/os_repository.dart';
 import 'package:hydra/data/services/sync_queue_storage_service.dart';
 import 'package:hydra/domain/models/os.dart';
 import 'package:hydra/domain/use_cases/save_os_report_use_case.dart';
@@ -39,6 +40,7 @@ class _Storage implements SyncQueueStorageService {
     String? fechaEjecucionInicio,
     String? fechaEjecucionFin,
     String? pasosConfirmados,
+    String? ubicacionCapturadaEn,
   }) async {}
 
   @override
@@ -46,6 +48,19 @@ class _Storage implements SyncQueueStorageService {
 }
 
 class _SaveReport implements SaveOsReportUseCase {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _OsRepo implements OsRepository {
+  @override
+  Future<void> sendLocation(
+    int osId,
+    double lat,
+    double lon,
+    String capturadaEn,
+  ) async {}
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -85,6 +100,7 @@ Future<void> _pump(
     providers: [
       Provider<SyncQueueStorageService>.value(value: _Storage(draft)),
       Provider<SaveOsReportUseCase>.value(value: _SaveReport()),
+      Provider<OsRepository>.value(value: _OsRepo()),
     ],
     child: MaterialApp(
       theme: _capture

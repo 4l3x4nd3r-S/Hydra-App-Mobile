@@ -18,7 +18,7 @@ class SyncQueueStorageService {
 
     return await openDatabase(
       path,
-      version: 10,
+      version: 11,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -42,6 +42,7 @@ class SyncQueueStorageService {
         fecha_ejecucion_inicio TEXT,
         fecha_ejecucion_fin TEXT,
         pasos_confirmados TEXT,
+        ubicacion_capturada_en TEXT,
         status TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
@@ -56,6 +57,7 @@ class SyncQueueStorageService {
 
     await _createAssignedOrdersCache(db);
     await _createPendingOrderStarts(db);
+    await _createPendingOrderLocations(db);
   }
 
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -128,6 +130,13 @@ class SyncQueueStorageService {
       await db.execute(
           'ALTER TABLE offline_sync_queue ADD COLUMN pasos_confirmados TEXT');
     }
+    if (oldVersion < 11) {
+      // Hora real en que se tomó el GPS del Paso 1. Se guarda en el borrador
+      // para no perderla si la app se reinicia antes de confirmar el paso.
+      await db.execute(
+          'ALTER TABLE offline_sync_queue ADD COLUMN ubicacion_capturada_en TEXT');
+      await _createPendingOrderLocations(db);
+    }
   }
 
   Future<void> _createAssignedOrdersCache(Database db) async {
@@ -145,6 +154,19 @@ class SyncQueueStorageService {
       CREATE TABLE IF NOT EXISTS offline_order_starts (
         os_id INTEGER PRIMARY KEY,
         started_at TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _createPendingOrderLocations(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS offline_order_locations (
+        os_id INTEGER PRIMARY KEY,
+        latitud REAL NOT NULL,
+        longitud REAL NOT NULL,
+        capturada_en TEXT NOT NULL,
         status TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
@@ -182,6 +204,49 @@ class SyncQueueStorageService {
     final db = await database;
     await db.delete(
       'offline_order_starts',
+      where: 'os_id = ?',
+      whereArgs: [osId],
+    );
+  }
+
+  /// Guarda (o reemplaza) el punto del Paso 1 pendiente de envío. Se usa
+  /// ``replace`` y no ``ignore``: si el gasfitero vuelve a registrar, gana el
+  /// último punto.
+  Future<void> savePendingOrderLocation({
+    required int osId,
+    required double latitud,
+    required double longitud,
+    required String capturadaEn,
+  }) async {
+    final db = await database;
+    await db.insert(
+      'offline_order_locations',
+      {
+        'os_id': osId,
+        'latitud': latitud,
+        'longitud': longitud,
+        'capturada_en': capturadaEn,
+        'status': 'PENDING_SYNC',
+        'created_at': DateTime.now().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingOrderLocations() async {
+    final db = await database;
+    return db.query(
+      'offline_order_locations',
+      where: 'status = ?',
+      whereArgs: ['PENDING_SYNC'],
+      orderBy: 'created_at ASC',
+    );
+  }
+
+  Future<void> markOrderLocationSynced(int osId) async {
+    final db = await database;
+    await db.delete(
+      'offline_order_locations',
       where: 'os_id = ?',
       whereArgs: [osId],
     );
@@ -244,6 +309,7 @@ class SyncQueueStorageService {
     String? fechaEjecucionInicio,
     String? fechaEjecucionFin,
     String? pasosConfirmados,
+    String? ubicacionCapturadaEn,
   }) async {
     final db = await database;
     await db.insert(
@@ -264,6 +330,7 @@ class SyncQueueStorageService {
         'fecha_ejecucion_inicio': fechaEjecucionInicio,
         'fecha_ejecucion_fin': fechaEjecucionFin,
         'pasos_confirmados': pasosConfirmados,
+        'ubicacion_capturada_en': ubicacionCapturadaEn,
         'status': 'DRAFT',
         'created_at': DateTime.now().toIso8601String(),
       },

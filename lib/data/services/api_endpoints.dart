@@ -7,6 +7,8 @@ class ApiEndpoints {
   static const String ordenesServicio = '/ordenes-servicio';
   static String iniciarOrden(int ordenId) =>
       '/ordenes-servicio/$ordenId/iniciar';
+  static String ubicacionOrden(int ordenId) =>
+      '/ordenes-servicio/$ordenId/ubicacion';
   static String finalizarOrden(int ordenId) =>
       '/ordenes-servicio/$ordenId/finalizar';
   static const String uploads = '/uploads/evidencias';

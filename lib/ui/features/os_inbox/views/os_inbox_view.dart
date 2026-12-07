@@ -12,6 +12,7 @@ import '../../os_execution/views/os_execution_view.dart';
 import '../../os_detail/views/os_detail_view.dart';
 import '../widgets/os_inbox_content.dart';
 import '../../../core/widgets/profile_modal.dart';
+import '../../catastro/views/catastro_map_view.dart';
 
 class OsInboxView extends StatelessWidget {
   const OsInboxView({super.key});
@@ -30,8 +31,44 @@ class OsInboxView extends StatelessWidget {
   }
 }
 
-class _OsInboxBody extends StatelessWidget {
+class _OsInboxBody extends StatefulWidget {
   const _OsInboxBody();
+
+  @override
+  State<_OsInboxBody> createState() => _OsInboxBodyState();
+}
+
+class _OsInboxBodyState extends State<_OsInboxBody>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  int _seccion = 0;
+
+  /// El mapa se crea la primera vez que se abre Catastro y luego se conserva
+  /// para no recargar los tiles al volver a Órdenes de Servicio.
+  bool _catastroAbierto = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this)
+      ..addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_tabController.index == _seccion) return;
+    setState(() {
+      _seccion = _tabController.index;
+      if (_seccion == 1) _catastroAbierto = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -210,88 +247,160 @@ class _OsInboxBody extends StatelessWidget {
             ),
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Container(
+              height: 46,
+              decoration: BoxDecoration(
+                color: c.border.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                indicator: BoxDecoration(
+                  color: c.primary,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.primary.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                labelColor: c.onPrimary,
+                unselectedLabelColor: c.onSurfaceVariant,
+                labelStyle: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  letterSpacing: 0.3,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w500,
+                  fontSize: 13,
+                ),
+                tabs: const [
+                  Tab(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.assignment_outlined, size: 18),
+                        SizedBox(width: 8),
+                        Text('O.S.'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.map_outlined, size: 18),
+                        SizedBox(width: 8),
+                        Text('Catastro'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      body: OsInboxContent(
-        showOperationalDetails: false,
-        osActivas: vm.osActivas,
-        osArchivadas: vm.osArchivadas,
-        isLoading: vm.recargandoOs,
-        errorMessage: vm.syncErrorMessage,
-        pendingSyncCount: vm.pendingSyncCount,
-        pendingSyncOrders: vm.pendingSyncOrders,
-        isSyncing: vm.sincronizandoManual,
-        onSync: vm.syncManual,
-        onRefresh: vm.refreshOs,
-        isLiderOfOs: vm.canExecuteOs,
-        onTapActiva: (os) {
-          final isLider = vm.canExecuteOs(os);
+      body: IndexedStack(
+        index: _seccion,
+        children: [
+          OsInboxContent(
+            showOperationalDetails: false,
+            osActivas: vm.osActivas,
+            osArchivadas: vm.osArchivadas,
+            isLoading: vm.recargandoOs,
+            errorMessage: vm.syncErrorMessage,
+            pendingSyncCount: vm.pendingSyncCount,
+            pendingSyncOrders: vm.pendingSyncOrders,
+            isSyncing: vm.sincronizandoManual,
+            onSync: vm.syncManual,
+            onRefresh: vm.refreshOs,
+            isLiderOfOs: vm.canExecuteOs,
+            onTapActiva: (os) {
+              final isLider = vm.canExecuteOs(os);
 
-          if (isLider && os.estadoOrden != 'ASIGNADO') {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => OsExecutionView(os: os),
-              ),
-            );
-            return;
-          }
+              if (isLider && os.estadoOrden != 'ASIGNADO') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => OsExecutionView(os: os),
+                  ),
+                );
+                return;
+              }
 
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => OsDetailView(
-                os: os,
-                showReadOnlyBanner: !isLider,
-                isGasfiteroView: true,
-                onRegistrarSolucion: isLider
-                    ? () async {
-                        try {
-                          if (os.estadoOrden == 'ASIGNADO') {
-                            await vm.startOs(os);
-                          }
-                        } catch (e) {
-                          debugPrint('Error starting OS: $e');
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'No se pudo iniciar la O.S. Inténtelo nuevamente.',
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => OsDetailView(
+                    os: os,
+                    showReadOnlyBanner: !isLider,
+                    isGasfiteroView: true,
+                    onRegistrarSolucion: isLider
+                        ? () async {
+                            try {
+                              if (os.estadoOrden == 'ASIGNADO') {
+                                await vm.startOs(os);
+                              }
+                            } catch (e) {
+                              debugPrint('Error starting OS: $e');
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'No se pudo iniciar la O.S. Inténtelo nuevamente.',
+                                    ),
+                                    duration: Duration(seconds: 3),
+                                  ),
+                                );
+                              }
+                              return;
+                            }
+
+                            // We fetch the updated OS from the ViewModel so it has the new "EN_PROCESO" status and Start Date
+                            final updatedOs = vm.osActivas.firstWhere(
+                                (o) => o.id == os.id,
+                                orElse: () => os);
+
+                            if (context.mounted) {
+                              // Navegamos al formulario de ejecución (Solución)
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      OsExecutionView(os: updatedOs),
                                 ),
-                                duration: Duration(seconds: 3),
-                              ),
-                            );
+                              );
+                            }
                           }
-                          return;
-                        }
-
-                        // We fetch the updated OS from the ViewModel so it has the new "EN_PROCESO" status and Start Date
-                        final updatedOs = vm.osActivas
-                            .firstWhere((o) => o.id == os.id, orElse: () => os);
-
-                        if (context.mounted) {
-                          // Navegamos al formulario de ejecución (Solución)
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  OsExecutionView(os: updatedOs),
-                            ),
-                          );
-                        }
-                      }
-                    : null,
-              ),
-            ),
-          );
-        },
-        onTapArchivada: (os) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => OsDetailView(os: os, isGasfiteroView: true),
-            ),
-          );
-        },
+                        : null,
+                  ),
+                ),
+              );
+            },
+            onTapArchivada: (os) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      OsDetailView(os: os, isGasfiteroView: true),
+                ),
+              );
+            },
+          ),
+          _catastroAbierto ? const CatastroMapView() : const SizedBox.shrink(),
+        ],
       ),
     );
   }
