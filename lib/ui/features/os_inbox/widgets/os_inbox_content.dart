@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../domain/models/os.dart';
+import '../../../../domain/models/os_tipo.dart';
 import '../../../core/theme/app_colors.dart';
 import '../os_date_groups.dart';
 import 'os_list_tile.dart';
@@ -19,6 +20,9 @@ class OsInboxContent extends StatefulWidget {
   final Future<void> Function()? onSync;
   final bool showOperationalDetails;
 
+  /// "O.S." para Mantenimiento u "O.T." para Distribución.
+  final String siglaOrdenes;
+
   /// Reloj para calcular "Hoy", "Ayer"…; se inyecta en las pruebas.
   final DateTime Function() now;
 
@@ -37,6 +41,7 @@ class OsInboxContent extends StatefulWidget {
     this.isSyncing = false,
     this.onSync,
     this.showOperationalDetails = true,
+    this.siglaOrdenes = 'O.S.',
     this.now = DateTime.now,
   });
 
@@ -147,8 +152,8 @@ class _OsInboxContentState extends State<OsInboxContent>
                         children: [
                           Text(
                             widget.pendingSyncCount == 1
-                                ? '1 O.S. guardada en este dispositivo'
-                                : '${widget.pendingSyncCount} O.S. guardadas en este dispositivo',
+                                ? '1 ${widget.siglaOrdenes} guardada en este dispositivo'
+                                : '${widget.pendingSyncCount} ${widget.siglaOrdenes} guardadas en este dispositivo',
                             style: TextStyle(
                               color: c.onSurface,
                               fontSize: 12,
@@ -297,7 +302,7 @@ class _OsInboxContentState extends State<OsInboxContent>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'O.S. guardadas sin conexión',
+                              '${widget.siglaOrdenes} guardadas sin conexión',
                               style: TextStyle(
                                 color: c.onSurface,
                                 fontFamily: 'Outfit',
@@ -380,8 +385,8 @@ class _OsInboxContentState extends State<OsInboxContent>
     final number = os.numeroOrden?.trim().isNotEmpty == true
         ? os.numeroOrden!.trim()
         : os.id.toString().padLeft(7, '0');
-    final description = os.reclamo?.descripcion?.trim().isNotEmpty == true
-        ? os.reclamo!.descripcion!.trim()
+    final description = os.descripcionVisible?.trim().isNotEmpty == true
+        ? os.descripcionVisible!.trim()
         : (os.observacionesGasfitero?.trim().isNotEmpty == true
             ? os.observacionesGasfitero!.trim()
             : 'Reporte almacenado localmente');
@@ -419,7 +424,7 @@ class _OsInboxContentState extends State<OsInboxContent>
                   children: [
                     Expanded(
                       child: Text(
-                        'O.S. N° $number',
+                        '${os.siglaTipo} N° $number',
                         style: TextStyle(
                           color: c.onSurface,
                           fontFamily: 'Outfit',
@@ -449,7 +454,7 @@ class _OsInboxContentState extends State<OsInboxContent>
                     height: 1.3,
                   ),
                 ),
-                if (os.reclamo?.direccion?.trim().isNotEmpty == true) ...[
+                if (os.direccionVisible?.trim().isNotEmpty == true) ...[
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -461,7 +466,7 @@ class _OsInboxContentState extends State<OsInboxContent>
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          os.reclamo!.direccion!.trim(),
+                          os.direccionVisible!.trim(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -744,9 +749,9 @@ class _OsInboxContentState extends State<OsInboxContent>
         antiguedad: activas && fecha != null
             ? antiguedad(fecha, ahora)
             : OsAntiguedad.normal,
-        tipoProblema: os.reclamo?.tipoProblema,
-        descripcion: os.reclamo?.descripcion,
-        direccion: os.reclamo?.direccion,
+        tipoProblema: os.esOt ? os.tiposTrabajo : os.reclamo?.tipoProblema,
+        descripcion: os.descripcionVisible,
+        direccion: os.direccionVisible,
         asignadoA: asignadoStr,
         estado: os.estadoOrden,
         isReadOnly: readOnly,

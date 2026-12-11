@@ -34,6 +34,7 @@ class _FakeSyncQueueStorageService implements SyncQueueStorageService {
     String? fechaEjecucionFin,
     String? pasosConfirmados,
     String? ubicacionCapturadaEn,
+    String? codigoMedidorNuevo,
   }) async {}
 }
 

@@ -6,6 +6,7 @@ import '../../../core/utils/status_chip.dart';
 import 'package:provider/provider.dart';
 import '../../../../data/repositories/catalog_repository.dart';
 import '../../../../domain/models/os.dart';
+import '../../../../domain/models/os_tipo.dart';
 import '../view_models/os_detail_view_model.dart';
 import '../widgets/os_detail_section.dart';
 import '../../../../data/services/api_endpoints.dart';
@@ -69,10 +70,28 @@ class _OsDetailBody extends StatelessWidget {
     final vm = context.watch<OsDetailViewModel>();
     final os = vm.os;
     bool isSignature(String url) =>
-        url.contains('/firma') || url.contains('signature');
+        url.contains('/firma') ||
+        url.contains('signature') ||
+        url.contains('/conformidad') ||
+        url.contains('conformidad_');
     final solutionPhotos =
         os.fotosSolucionUrls.where((url) => !isSignature(url)).toList();
     final signaturePhotos = os.fotosSolucionUrls.where(isSignature).toList();
+    // En la O.T. la firma del jefe de cuadrilla viene en su propio campo.
+    final firmaJefe = os.firmaJefeCuadrillaUrl?.trim();
+    final firmasJefe = firmaJefe?.isNotEmpty == true
+        ? [firmaJefe!]
+        : (os.esOt
+            ? signaturePhotos
+                .where((u) => !u.contains('conformidad'))
+                .toList()
+            : const <String>[]);
+    final firmaUsuario = os.firmaUsuarioUrl?.trim();
+    final firmasUsuario = firmaUsuario?.isNotEmpty == true
+        ? [firmaUsuario!]
+        : (os.esOt
+            ? signaturePhotos.where((u) => u.contains('conformidad')).toList()
+            : const <String>[]);
 
     debugPrint('OsDetailView build - os.id: ${os.id}');
     debugPrint('OsDetailView build - os.reclamo: ${os.reclamo}');
@@ -104,7 +123,7 @@ class _OsDetailBody extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: c.onSurface)),
             if (os.numeroOrden?.trim().isNotEmpty ?? false)
-              Text('N.º ${os.numeroOrden}',
+              Text('${os.siglaTipo} N.º ${os.numeroOrden}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: c.onSurfaceVariant)),
@@ -139,12 +158,36 @@ class _OsDetailBody extends StatelessWidget {
                   _buildContextSection(
                     context,
                     c,
-                    title: 'Información del reclamo',
+                    title: os.esOt
+                        ? 'Información de la orden de trabajo'
+                        : 'Información del reclamo',
                     icon: Icons.assignment_outlined,
                     storageKey: 'os_claim_${os.id}',
                     children: [
-                      _buildReclamoSection(c, os, vm.tipoProblemaLabel,
-                          embedded: true)
+                      if (os.esOt) ...[
+                        _buildOrdenTrabajoSection(c, os),
+                        // La firma del supervisor va dentro del pliegue.
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: os.tieneFirmaSupervisor
+                              ? SizedBox(
+                                  width: double.infinity,
+                                  child: _buildFotosSection(
+                                      c,
+                                      'Firma del supervisor del área de Distribución',
+                                      [os.firmaSupervisorUrl!.trim()],
+                                      context,
+                                      isSignature: true),
+                                )
+                              : Text(
+                                  'El supervisor aún no ha firmado esta O.T.',
+                                  style: TextStyle(
+                                      color: c.onSurfaceVariant,
+                                      fontSize: 13)),
+                        ),
+                      ] else
+                        _buildReclamoSection(c, os, vm.tipoProblemaLabel,
+                            embedded: true)
                     ],
                   ),
                   if (!(isGasfiteroView && os.responsable != null) &&
@@ -219,7 +262,31 @@ class _OsDetailBody extends StatelessWidget {
                     _buildMapSection(c, os),
                     const SizedBox(height: 12),
                   ],
-                  if (signaturePhotos.isNotEmpty) ...[
+                  if (os.esOt && firmasJefe.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: _buildFotosSection(
+                          c,
+                          'Firma del jefe de cuadrilla',
+                          firmasJefe,
+                          context,
+                          isSignature: true),
+                    ),
+                  ],
+                  if (os.esOt && firmasUsuario.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: _buildFotosSection(
+                          c,
+                          'Firma de conformidad del usuario',
+                          firmasUsuario,
+                          context,
+                          isSignature: true),
+                    ),
+                  ],
+                  if (!os.esOt && signaturePhotos.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
@@ -352,6 +419,22 @@ class _OsDetailBody extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildOrdenTrabajoSection(AppColors c, Os os) {
+    return OsDetailSection(
+      title: 'Inf. de la Orden de Trabajo',
+      c: c,
+      embedded: true,
+      fields: [
+        MapEntry('Trabajo', os.tiposTrabajo ?? ''),
+        MapEntry('Trabajo a ejecutar', os.trabajoAEjecutar ?? ''),
+        MapEntry('Número de medidor nuevo', os.codigoMedidorNuevo ?? ''),
+        MapEntry('Ubicación', os.ubicacion ?? ''),
+        MapEntry('Propietario', os.propietario ?? ''),
+        MapEntry('Supervisor', os.supervisorNombre ?? ''),
+      ],
     );
   }
 
@@ -574,6 +657,9 @@ class _OsDetailBody extends StatelessWidget {
           width: isSignature ? urls.length * 248.0 : double.infinity,
           height: 160,
           child: ListView.builder(
+            // Clave propia: dentro de un pliegue con PageStorageKey, la lista
+            // leería el estado abierto/cerrado (bool) como su scroll (double).
+            key: PageStorageKey('fotos_$title'),
             scrollDirection: Axis.horizontal,
             shrinkWrap: isSignature,
             itemCount: urls.length,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/os_repository.dart';
 import '../../../../domain/models/os.dart';
+import '../../../../domain/models/os_tipo.dart';
 import '../../../../domain/models/pending_sync_report.dart';
 import '../../../../domain/use_cases/start_os_use_case.dart';
 import '../../../../domain/use_cases/sync_pending_reports_use_case.dart';
@@ -26,6 +27,7 @@ class OsInboxViewModel extends ChangeNotifier {
   String _userName = '';
   String _userRole = '';
   String? _userCode;
+  String? _userArea;
   int? _currentUserId;
   int _queueLoadGeneration = 0;
   int _ordersLoadGeneration = 0;
@@ -122,6 +124,24 @@ class OsInboxViewModel extends ChangeNotifier {
   String? get userCode => _userCode;
   int? get currentUserId => _currentUserId;
 
+  /// La cuadrilla es del área de Distribución: trabaja órdenes de trabajo
+  /// (O.T.) en lugar de órdenes de servicio. Si la sesión es antigua y no
+  /// trae el área, se deduce de las órdenes recibidas.
+  bool get esDistribucion {
+    if (_userArea != null) return _userArea == 'DISTRIBUCION';
+    return _osList.isNotEmpty && _osList.every((os) => os.esOt);
+  }
+
+  /// Área para el perfil: "Distribución" o "Mantenimiento".
+  String? get areaVisible => switch (_userArea) {
+        'DISTRIBUCION' => 'Distribución',
+        'MANTENIMIENTO' => 'Mantenimiento',
+        _ => null,
+      };
+
+  /// "O.T." u "O.S.", según el área.
+  String get siglaOrdenes => esDistribucion ? 'O.T.' : 'O.S.';
+
   String? get cuadrillaNombre {
     for (final os in _osList) {
       if (os.cuadrilla != null) {
@@ -198,6 +218,12 @@ class OsInboxViewModel extends ChangeNotifier {
     }
 
     _userCode = code;
+    try {
+      _userArea = (await _authRepository.getUserArea())?.toUpperCase();
+    } catch (_) {
+      // Sesión sin área: se deduce de las órdenes.
+      _userArea = null;
+    }
     // Capitalize first letter of role
     _userRole = role.isEmpty
         ? ''

@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../theme_view_model.dart';
 import '../../auth/views/login_view.dart';
 import '../view_models/os_inbox_view_model.dart';
+import '../../../../domain/models/os_tipo.dart';
 import '../../os_execution/views/os_execution_view.dart';
 import '../../os_detail/views/os_detail_view.dart';
 import '../widgets/os_inbox_content.dart';
@@ -148,6 +149,7 @@ class _OsInboxBodyState extends State<_OsInboxBody>
                       userName: vm.userName,
                       role: vm.userRole,
                       cuadrilla: vm.cuadrillaNombre,
+                      area: vm.areaVisible,
                     );
                     break;
                   case 'theme':
@@ -285,18 +287,19 @@ class _OsInboxBodyState extends State<_OsInboxBody>
                   fontWeight: FontWeight.w500,
                   fontSize: 13,
                 ),
-                tabs: const [
+                tabs: [
                   Tab(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.assignment_outlined, size: 18),
-                        SizedBox(width: 8),
-                        Text('O.S.'),
+                        const Icon(Icons.assignment_outlined, size: 18),
+                        const SizedBox(width: 8),
+                        // O.T. para las cuadrillas de Distribución.
+                        Text(vm.siglaOrdenes),
                       ],
                     ),
                   ),
-                  Tab(
+                  const Tab(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -317,6 +320,7 @@ class _OsInboxBodyState extends State<_OsInboxBody>
         children: [
           OsInboxContent(
             showOperationalDetails: false,
+            siglaOrdenes: vm.siglaOrdenes,
             osActivas: vm.osActivas,
             osArchivadas: vm.osArchivadas,
             isLoading: vm.recargandoOs,
@@ -357,11 +361,11 @@ class _OsInboxBodyState extends State<_OsInboxBody>
                               debugPrint('Error starting OS: $e');
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'No se pudo iniciar la O.S. Inténtelo nuevamente.',
+                                      'No se pudo iniciar la ${os.siglaTipo} Inténtelo nuevamente.',
                                     ),
-                                    duration: Duration(seconds: 3),
+                                    duration: const Duration(seconds: 3),
                                   ),
                                 );
                               }

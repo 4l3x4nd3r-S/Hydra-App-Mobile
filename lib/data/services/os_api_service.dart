@@ -27,6 +27,14 @@ class OsApiService {
     );
   }
 
+  Future<Response> registrarAvance(
+      int ordenId, Map<String, dynamic> body) async {
+    return _apiClient.dio.post(
+      ApiEndpoints.avanceOrden(ordenId),
+      data: body,
+    );
+  }
+
   Future<Response> finalizarOrden(
       int ordenId, Map<String, dynamic> body) async {
     return _apiClient.dio.post(

@@ -1,0 +1,13 @@
+targets:
+  $default:
+    builders:
+      # Los modelos son los únicos archivos con @freezed/@JsonSerializable.
+      # Limitarlos evita que el generador analice toda la app (y el SDK de
+      # Flutter), que es lo que hacía fallar a build_runner en Windows.
+      freezed:
+        generate_for:
+          - lib/data/models/**.dart
+          - lib/domain/models/**.dart
+      json_serializable:
+        generate_for:
+          - lib/data/models/**.dart

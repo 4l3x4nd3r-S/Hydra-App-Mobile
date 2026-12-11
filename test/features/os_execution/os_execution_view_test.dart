@@ -41,6 +41,7 @@ class _Storage implements SyncQueueStorageService {
     String? fechaEjecucionFin,
     String? pasosConfirmados,
     String? ubicacionCapturadaEn,
+    String? codigoMedidorNuevo,
   }) async {}
 
   @override
@@ -60,6 +61,15 @@ class _OsRepo implements OsRepository {
     double lon,
     String capturadaEn,
   ) async {}
+
+  @override
+  Future<void> sendProgress(
+    int osId, {
+    List<String>? fotosProblema,
+    List<String>? fotosSolucion,
+    String? trabajoEjecutado,
+    String? codigoMedidorNuevo,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

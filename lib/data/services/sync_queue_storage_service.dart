@@ -18,7 +18,7 @@ class SyncQueueStorageService {
 
     return await openDatabase(
       path,
-      version: 11,
+      version: 13,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -43,6 +43,7 @@ class SyncQueueStorageService {
         fecha_ejecucion_fin TEXT,
         pasos_confirmados TEXT,
         ubicacion_capturada_en TEXT,
+        codigo_medidor_nuevo TEXT,
         status TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
@@ -58,6 +59,7 @@ class SyncQueueStorageService {
     await _createAssignedOrdersCache(db);
     await _createPendingOrderStarts(db);
     await _createPendingOrderLocations(db);
+    await _createProgressTables(db);
   }
 
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -137,6 +139,30 @@ class SyncQueueStorageService {
           'ALTER TABLE offline_sync_queue ADD COLUMN ubicacion_capturada_en TEXT');
       await _createPendingOrderLocations(db);
     }
+    if (oldVersion < 12) {
+      // Avance (fotos y trabajo) enviado al confirmar cada paso, para que el
+      // supervisor lo vea en la web antes del cierre.
+      await _createProgressTables(db);
+    }
+    if (oldVersion < 13) {
+      // Número de medidor nuevo que registra el técnico al iniciar una O.T.
+      // En el salto 10→13 la tabla de progreso se acaba de crear con la
+      // columna; se evita el ALTER duplicado.
+      await _agregarColumnaSiFalta(
+          db, 'offline_sync_queue', 'codigo_medidor_nuevo');
+      await _agregarColumnaSiFalta(
+          db, 'offline_order_progress', 'codigo_medidor_nuevo');
+    }
+  }
+
+  Future<void> _agregarColumnaSiFalta(
+    Database db,
+    String tabla,
+    String columna,
+  ) async {
+    final columnas = await db.rawQuery('PRAGMA table_info($tabla)');
+    if (columnas.any((c) => c['name'] == columna)) return;
+    await db.execute('ALTER TABLE $tabla ADD COLUMN $columna TEXT');
   }
 
   Future<void> _createAssignedOrdersCache(Database db) async {
@@ -171,6 +197,119 @@ class SyncQueueStorageService {
         created_at TEXT NOT NULL
       )
     ''');
+  }
+
+  Future<void> _createProgressTables(Database db) async {
+    // Último avance confirmado por O.S. Las fotos van como rutas locales
+    // separadas por comas; NULL significa "no se envía ese campo".
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS offline_order_progress (
+        os_id INTEGER PRIMARY KEY,
+        fotos_problema TEXT,
+        fotos_solucion TEXT,
+        trabajo_ejecutado TEXT,
+        codigo_medidor_nuevo TEXT,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    // Fotos ya subidas al servidor: el cierre reutiliza la URL en vez de
+    // volver a subir la misma foto.
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS uploaded_evidence (
+        local_path TEXT PRIMARY KEY,
+        os_id INTEGER NOT NULL,
+        url TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// Guarda el avance a enviar. Solo reemplaza los campos no nulos: confirmar
+  /// el Paso 3 no borra las fotos del Paso 2 que aún no se enviaron.
+  Future<void> savePendingOrderProgress({
+    required int osId,
+    String? fotosProblema,
+    String? fotosSolucion,
+    String? trabajoEjecutado,
+    String? codigoMedidorNuevo,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final actual = await txn.query(
+        'offline_order_progress',
+        where: 'os_id = ?',
+        whereArgs: [osId],
+      );
+      final previo = actual.isEmpty ? const <String, Object?>{} : actual.first;
+      await txn.insert(
+        'offline_order_progress',
+        {
+          'os_id': osId,
+          'fotos_problema': fotosProblema ?? previo['fotos_problema'],
+          'fotos_solucion': fotosSolucion ?? previo['fotos_solucion'],
+          'trabajo_ejecutado':
+              trabajoEjecutado ?? previo['trabajo_ejecutado'],
+          'codigo_medidor_nuevo':
+              codigoMedidorNuevo ?? previo['codigo_medidor_nuevo'],
+          'status': 'PENDING_SYNC',
+          'created_at':
+              previo['created_at'] ?? DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingOrderProgress() async {
+    final db = await database;
+    return db.query(
+      'offline_order_progress',
+      where: 'status = ?',
+      whereArgs: ['PENDING_SYNC'],
+      orderBy: 'created_at ASC',
+    );
+  }
+
+  Future<void> markOrderProgressSynced(int osId) async {
+    final db = await database;
+    await db.delete(
+      'offline_order_progress',
+      where: 'os_id = ?',
+      whereArgs: [osId],
+    );
+  }
+
+  Future<String?> getUploadedEvidenceUrl(String localPath) async {
+    final db = await database;
+    final rows = await db.query(
+      'uploaded_evidence',
+      columns: ['url'],
+      where: 'local_path = ?',
+      whereArgs: [localPath],
+    );
+    return rows.isEmpty ? null : rows.first['url'] as String?;
+  }
+
+  Future<void> saveUploadedEvidenceUrl({
+    required int osId,
+    required String localPath,
+    required String url,
+  }) async {
+    final db = await database;
+    await db.insert(
+      'uploaded_evidence',
+      {'local_path': localPath, 'os_id': osId, 'url': url},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> clearUploadedEvidence(int osId) async {
+    final db = await database;
+    await db.delete(
+      'uploaded_evidence',
+      where: 'os_id = ?',
+      whereArgs: [osId],
+    );
   }
 
   Future<void> savePendingOrderStart({
@@ -267,6 +406,7 @@ class SyncQueueStorageService {
     String? fotosSolucionUrls,
     String? fechaEjecucionInicio,
     String? fechaEjecucionFin,
+    String? codigoMedidorNuevo,
   }) async {
     final db = await database;
     await db.insert(
@@ -286,6 +426,7 @@ class SyncQueueStorageService {
         'fotos_solucion_urls': fotosSolucionUrls,
         'fecha_ejecucion_inicio': fechaEjecucionInicio,
         'fecha_ejecucion_fin': fechaEjecucionFin,
+        'codigo_medidor_nuevo': codigoMedidorNuevo,
         'status': 'PENDING_SYNC',
         'created_at': DateTime.now().toIso8601String(),
       },
@@ -310,6 +451,7 @@ class SyncQueueStorageService {
     String? fechaEjecucionFin,
     String? pasosConfirmados,
     String? ubicacionCapturadaEn,
+    String? codigoMedidorNuevo,
   }) async {
     final db = await database;
     await db.insert(
@@ -331,6 +473,7 @@ class SyncQueueStorageService {
         'fecha_ejecucion_fin': fechaEjecucionFin,
         'pasos_confirmados': pasosConfirmados,
         'ubicacion_capturada_en': ubicacionCapturadaEn,
+        'codigo_medidor_nuevo': codigoMedidorNuevo,
         'status': 'DRAFT',
         'created_at': DateTime.now().toIso8601String(),
       },

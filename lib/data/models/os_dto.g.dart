@@ -8,6 +8,7 @@ part of 'os_dto.dart';
 
 _$OsDtoImpl _$$OsDtoImplFromJson(Map<String, dynamic> json) => _$OsDtoImpl(
       id: (json['id'] as num).toInt(),
+      tipoOrden: json['tipo_orden'] as String?,
       numeroOrden: json['numero_orden'] as String?,
       reclamoId: (json['reclamo_id'] as num?)?.toInt(),
       supervisorId: (json['supervisor_id'] as num?)?.toInt(),
@@ -45,11 +46,23 @@ _$OsDtoImpl _$$OsDtoImplFromJson(Map<String, dynamic> json) => _$OsDtoImpl(
           ? null
           : ResponsableDto.fromJson(
               json['responsable'] as Map<String, dynamic>),
+      codigoMedidorNuevo: json['codigo_medidor_nuevo'] as String?,
+      instalacionAgua: json['instalacion_agua'] as bool?,
+      instalacionDesague: json['instalacion_desague'] as bool?,
+      otroTrabajo: json['otro_trabajo'] as String?,
+      trabajoAEjecutar: json['trabajo_a_ejecutar'] as String?,
+      ubicacion: json['ubicacion'] as String?,
+      propietario: json['propietario'] as String?,
+      firmaSupervisorUrl: json['firma_supervisor_url'] as String?,
+      firmaJefeCuadrillaUrl: json['firma_jefe_cuadrilla_url'] as String?,
+      firmaUsuarioUrl: json['firma_usuario_url'] as String?,
+      supervisorNombre: json['supervisor_nombre'] as String?,
     );
 
 Map<String, dynamic> _$$OsDtoImplToJson(_$OsDtoImpl instance) =>
     <String, dynamic>{
       'id': instance.id,
+      'tipo_orden': instance.tipoOrden,
       'numero_orden': instance.numeroOrden,
       'reclamo_id': instance.reclamoId,
       'supervisor_id': instance.supervisorId,
@@ -74,4 +87,15 @@ Map<String, dynamic> _$$OsDtoImplToJson(_$OsDtoImpl instance) =>
       'reclamo': instance.reclamo,
       'cuadrilla': instance.cuadrilla,
       'responsable': instance.responsable,
+      'codigo_medidor_nuevo': instance.codigoMedidorNuevo,
+      'instalacion_agua': instance.instalacionAgua,
+      'instalacion_desague': instance.instalacionDesague,
+      'otro_trabajo': instance.otroTrabajo,
+      'trabajo_a_ejecutar': instance.trabajoAEjecutar,
+      'ubicacion': instance.ubicacion,
+      'propietario': instance.propietario,
+      'firma_supervisor_url': instance.firmaSupervisorUrl,
+      'firma_jefe_cuadrilla_url': instance.firmaJefeCuadrillaUrl,
+      'firma_usuario_url': instance.firmaUsuarioUrl,
+      'supervisor_nombre': instance.supervisorNombre,
     };

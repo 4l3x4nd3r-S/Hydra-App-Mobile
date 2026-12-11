@@ -10,6 +10,7 @@ part 'os_dto.g.dart';
 class OsDto with _$OsDto {
   const factory OsDto({
     @JsonKey(name: 'id') required int id,
+    @JsonKey(name: 'tipo_orden') String? tipoOrden,
     @JsonKey(name: 'numero_orden') String? numeroOrden,
     @JsonKey(name: 'reclamo_id') int? reclamoId,
     @JsonKey(name: 'supervisor_id') int? supervisorId,
@@ -39,6 +40,17 @@ class OsDto with _$OsDto {
     @JsonKey(name: 'reclamo') ReclamoDto? reclamo,
     @JsonKey(name: 'cuadrilla') CuadrillaDto? cuadrilla,
     @JsonKey(name: 'responsable') ResponsableDto? responsable,
+    @JsonKey(name: 'codigo_medidor_nuevo') String? codigoMedidorNuevo,
+    @JsonKey(name: 'instalacion_agua') bool? instalacionAgua,
+    @JsonKey(name: 'instalacion_desague') bool? instalacionDesague,
+    @JsonKey(name: 'otro_trabajo') String? otroTrabajo,
+    @JsonKey(name: 'trabajo_a_ejecutar') String? trabajoAEjecutar,
+    @JsonKey(name: 'ubicacion') String? ubicacion,
+    @JsonKey(name: 'propietario') String? propietario,
+    @JsonKey(name: 'firma_supervisor_url') String? firmaSupervisorUrl,
+    @JsonKey(name: 'firma_jefe_cuadrilla_url') String? firmaJefeCuadrillaUrl,
+    @JsonKey(name: 'firma_usuario_url') String? firmaUsuarioUrl,
+    @JsonKey(name: 'supervisor_nombre') String? supervisorNombre,
   }) = _OsDto;
 
   factory OsDto.fromJson(Map<String, dynamic> json) => _$OsDtoFromJson(json);

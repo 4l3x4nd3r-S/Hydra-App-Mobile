@@ -6,6 +6,7 @@ class SessionStorageService {
   static const String _refreshTokenKey = 'jwt_refresh_token';
   static const String _nameKey = 'user_name';
   static const String _roleKey = 'user_role';
+  static const String _areaKey = 'user_area';
   static const String _userIdKey = 'user_id';
   static const String _codeKey = 'user_code';
 
@@ -94,6 +95,31 @@ class SessionStorageService {
     return maps.first['value'] as String;
   }
 
+  /// Área del usuario: `MANTENIMIENTO` (O.S.) o `DISTRIBUCION` (O.T.).
+  Future<void> saveUserArea(String? area) async {
+    final db = await _storage.database;
+    if (area == null || area.isEmpty) {
+      await db.delete('session_store', where: 'key = ?', whereArgs: [_areaKey]);
+      return;
+    }
+    await db.insert(
+      'session_store',
+      {'key': _areaKey, 'value': area},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<String?> getUserArea() async {
+    final db = await _storage.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'session_store',
+      where: 'key = ?',
+      whereArgs: [_areaKey],
+    );
+    if (maps.isEmpty) return null;
+    return maps.first['value'] as String?;
+  }
+
   Future<void> saveUserId(int id) async {
     final db = await _storage.database;
     await db.insert(
@@ -146,6 +172,7 @@ class SessionStorageService {
     );
     await db.delete('session_store', where: 'key = ?', whereArgs: [_nameKey]);
     await db.delete('session_store', where: 'key = ?', whereArgs: [_roleKey]);
+    await db.delete('session_store', where: 'key = ?', whereArgs: [_areaKey]);
     await db.delete('session_store', where: 'key = ?', whereArgs: [_userIdKey]);
     await db.delete('session_store', where: 'key = ?', whereArgs: [_codeKey]);
     await _storage.clearAssignedOrdersCache();

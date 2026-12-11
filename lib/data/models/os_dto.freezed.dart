@@ -22,6 +22,8 @@ OsDto _$OsDtoFromJson(Map<String, dynamic> json) {
 mixin _$OsDto {
   @JsonKey(name: 'id')
   int get id => throw _privateConstructorUsedError;
+  @JsonKey(name: 'tipo_orden')
+  String? get tipoOrden => throw _privateConstructorUsedError;
   @JsonKey(name: 'numero_orden')
   String? get numeroOrden => throw _privateConstructorUsedError;
   @JsonKey(name: 'reclamo_id')
@@ -70,6 +72,28 @@ mixin _$OsDto {
   CuadrillaDto? get cuadrilla => throw _privateConstructorUsedError;
   @JsonKey(name: 'responsable')
   ResponsableDto? get responsable => throw _privateConstructorUsedError;
+  @JsonKey(name: 'codigo_medidor_nuevo')
+  String? get codigoMedidorNuevo => throw _privateConstructorUsedError;
+  @JsonKey(name: 'instalacion_agua')
+  bool? get instalacionAgua => throw _privateConstructorUsedError;
+  @JsonKey(name: 'instalacion_desague')
+  bool? get instalacionDesague => throw _privateConstructorUsedError;
+  @JsonKey(name: 'otro_trabajo')
+  String? get otroTrabajo => throw _privateConstructorUsedError;
+  @JsonKey(name: 'trabajo_a_ejecutar')
+  String? get trabajoAEjecutar => throw _privateConstructorUsedError;
+  @JsonKey(name: 'ubicacion')
+  String? get ubicacion => throw _privateConstructorUsedError;
+  @JsonKey(name: 'propietario')
+  String? get propietario => throw _privateConstructorUsedError;
+  @JsonKey(name: 'firma_supervisor_url')
+  String? get firmaSupervisorUrl => throw _privateConstructorUsedError;
+  @JsonKey(name: 'firma_jefe_cuadrilla_url')
+  String? get firmaJefeCuadrillaUrl => throw _privateConstructorUsedError;
+  @JsonKey(name: 'firma_usuario_url')
+  String? get firmaUsuarioUrl => throw _privateConstructorUsedError;
+  @JsonKey(name: 'supervisor_nombre')
+  String? get supervisorNombre => throw _privateConstructorUsedError;
 
   /// Serializes this OsDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -87,6 +111,7 @@ abstract class $OsDtoCopyWith<$Res> {
   @useResult
   $Res call(
       {@JsonKey(name: 'id') int id,
+      @JsonKey(name: 'tipo_orden') String? tipoOrden,
       @JsonKey(name: 'numero_orden') String? numeroOrden,
       @JsonKey(name: 'reclamo_id') int? reclamoId,
       @JsonKey(name: 'supervisor_id') int? supervisorId,
@@ -111,7 +136,18 @@ abstract class $OsDtoCopyWith<$Res> {
       @JsonKey(name: 'fotos_solucion_urls') List<String> fotosSolucionUrls,
       @JsonKey(name: 'reclamo') ReclamoDto? reclamo,
       @JsonKey(name: 'cuadrilla') CuadrillaDto? cuadrilla,
-      @JsonKey(name: 'responsable') ResponsableDto? responsable});
+      @JsonKey(name: 'responsable') ResponsableDto? responsable,
+      @JsonKey(name: 'codigo_medidor_nuevo') String? codigoMedidorNuevo,
+      @JsonKey(name: 'instalacion_agua') bool? instalacionAgua,
+      @JsonKey(name: 'instalacion_desague') bool? instalacionDesague,
+      @JsonKey(name: 'otro_trabajo') String? otroTrabajo,
+      @JsonKey(name: 'trabajo_a_ejecutar') String? trabajoAEjecutar,
+      @JsonKey(name: 'ubicacion') String? ubicacion,
+      @JsonKey(name: 'propietario') String? propietario,
+      @JsonKey(name: 'firma_supervisor_url') String? firmaSupervisorUrl,
+      @JsonKey(name: 'firma_jefe_cuadrilla_url') String? firmaJefeCuadrillaUrl,
+      @JsonKey(name: 'firma_usuario_url') String? firmaUsuarioUrl,
+      @JsonKey(name: 'supervisor_nombre') String? supervisorNombre});
 
   $ReclamoDtoCopyWith<$Res>? get reclamo;
   $CuadrillaDtoCopyWith<$Res>? get cuadrilla;
@@ -134,6 +170,7 @@ class _$OsDtoCopyWithImpl<$Res, $Val extends OsDto>
   @override
   $Res call({
     Object? id = null,
+    Object? tipoOrden = freezed,
     Object? numeroOrden = freezed,
     Object? reclamoId = freezed,
     Object? supervisorId = freezed,
@@ -158,12 +195,27 @@ class _$OsDtoCopyWithImpl<$Res, $Val extends OsDto>
     Object? reclamo = freezed,
     Object? cuadrilla = freezed,
     Object? responsable = freezed,
+    Object? codigoMedidorNuevo = freezed,
+    Object? instalacionAgua = freezed,
+    Object? instalacionDesague = freezed,
+    Object? otroTrabajo = freezed,
+    Object? trabajoAEjecutar = freezed,
+    Object? ubicacion = freezed,
+    Object? propietario = freezed,
+    Object? firmaSupervisorUrl = freezed,
+    Object? firmaJefeCuadrillaUrl = freezed,
+    Object? firmaUsuarioUrl = freezed,
+    Object? supervisorNombre = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
           ? _value.id
           : id // ignore: cast_nullable_to_non_nullable
               as int,
+      tipoOrden: freezed == tipoOrden
+          ? _value.tipoOrden
+          : tipoOrden // ignore: cast_nullable_to_non_nullable
+              as String?,
       numeroOrden: freezed == numeroOrden
           ? _value.numeroOrden
           : numeroOrden // ignore: cast_nullable_to_non_nullable
@@ -260,6 +312,50 @@ class _$OsDtoCopyWithImpl<$Res, $Val extends OsDto>
           ? _value.responsable
           : responsable // ignore: cast_nullable_to_non_nullable
               as ResponsableDto?,
+      codigoMedidorNuevo: freezed == codigoMedidorNuevo
+          ? _value.codigoMedidorNuevo
+          : codigoMedidorNuevo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      instalacionAgua: freezed == instalacionAgua
+          ? _value.instalacionAgua
+          : instalacionAgua // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      instalacionDesague: freezed == instalacionDesague
+          ? _value.instalacionDesague
+          : instalacionDesague // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      otroTrabajo: freezed == otroTrabajo
+          ? _value.otroTrabajo
+          : otroTrabajo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      trabajoAEjecutar: freezed == trabajoAEjecutar
+          ? _value.trabajoAEjecutar
+          : trabajoAEjecutar // ignore: cast_nullable_to_non_nullable
+              as String?,
+      ubicacion: freezed == ubicacion
+          ? _value.ubicacion
+          : ubicacion // ignore: cast_nullable_to_non_nullable
+              as String?,
+      propietario: freezed == propietario
+          ? _value.propietario
+          : propietario // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaSupervisorUrl: freezed == firmaSupervisorUrl
+          ? _value.firmaSupervisorUrl
+          : firmaSupervisorUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaJefeCuadrillaUrl: freezed == firmaJefeCuadrillaUrl
+          ? _value.firmaJefeCuadrillaUrl
+          : firmaJefeCuadrillaUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaUsuarioUrl: freezed == firmaUsuarioUrl
+          ? _value.firmaUsuarioUrl
+          : firmaUsuarioUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      supervisorNombre: freezed == supervisorNombre
+          ? _value.supervisorNombre
+          : supervisorNombre // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 
@@ -315,6 +411,7 @@ abstract class _$$OsDtoImplCopyWith<$Res> implements $OsDtoCopyWith<$Res> {
   @useResult
   $Res call(
       {@JsonKey(name: 'id') int id,
+      @JsonKey(name: 'tipo_orden') String? tipoOrden,
       @JsonKey(name: 'numero_orden') String? numeroOrden,
       @JsonKey(name: 'reclamo_id') int? reclamoId,
       @JsonKey(name: 'supervisor_id') int? supervisorId,
@@ -339,7 +436,18 @@ abstract class _$$OsDtoImplCopyWith<$Res> implements $OsDtoCopyWith<$Res> {
       @JsonKey(name: 'fotos_solucion_urls') List<String> fotosSolucionUrls,
       @JsonKey(name: 'reclamo') ReclamoDto? reclamo,
       @JsonKey(name: 'cuadrilla') CuadrillaDto? cuadrilla,
-      @JsonKey(name: 'responsable') ResponsableDto? responsable});
+      @JsonKey(name: 'responsable') ResponsableDto? responsable,
+      @JsonKey(name: 'codigo_medidor_nuevo') String? codigoMedidorNuevo,
+      @JsonKey(name: 'instalacion_agua') bool? instalacionAgua,
+      @JsonKey(name: 'instalacion_desague') bool? instalacionDesague,
+      @JsonKey(name: 'otro_trabajo') String? otroTrabajo,
+      @JsonKey(name: 'trabajo_a_ejecutar') String? trabajoAEjecutar,
+      @JsonKey(name: 'ubicacion') String? ubicacion,
+      @JsonKey(name: 'propietario') String? propietario,
+      @JsonKey(name: 'firma_supervisor_url') String? firmaSupervisorUrl,
+      @JsonKey(name: 'firma_jefe_cuadrilla_url') String? firmaJefeCuadrillaUrl,
+      @JsonKey(name: 'firma_usuario_url') String? firmaUsuarioUrl,
+      @JsonKey(name: 'supervisor_nombre') String? supervisorNombre});
 
   @override
   $ReclamoDtoCopyWith<$Res>? get reclamo;
@@ -363,6 +471,7 @@ class __$$OsDtoImplCopyWithImpl<$Res>
   @override
   $Res call({
     Object? id = null,
+    Object? tipoOrden = freezed,
     Object? numeroOrden = freezed,
     Object? reclamoId = freezed,
     Object? supervisorId = freezed,
@@ -387,12 +496,27 @@ class __$$OsDtoImplCopyWithImpl<$Res>
     Object? reclamo = freezed,
     Object? cuadrilla = freezed,
     Object? responsable = freezed,
+    Object? codigoMedidorNuevo = freezed,
+    Object? instalacionAgua = freezed,
+    Object? instalacionDesague = freezed,
+    Object? otroTrabajo = freezed,
+    Object? trabajoAEjecutar = freezed,
+    Object? ubicacion = freezed,
+    Object? propietario = freezed,
+    Object? firmaSupervisorUrl = freezed,
+    Object? firmaJefeCuadrillaUrl = freezed,
+    Object? firmaUsuarioUrl = freezed,
+    Object? supervisorNombre = freezed,
   }) {
     return _then(_$OsDtoImpl(
       id: null == id
           ? _value.id
           : id // ignore: cast_nullable_to_non_nullable
               as int,
+      tipoOrden: freezed == tipoOrden
+          ? _value.tipoOrden
+          : tipoOrden // ignore: cast_nullable_to_non_nullable
+              as String?,
       numeroOrden: freezed == numeroOrden
           ? _value.numeroOrden
           : numeroOrden // ignore: cast_nullable_to_non_nullable
@@ -489,6 +613,50 @@ class __$$OsDtoImplCopyWithImpl<$Res>
           ? _value.responsable
           : responsable // ignore: cast_nullable_to_non_nullable
               as ResponsableDto?,
+      codigoMedidorNuevo: freezed == codigoMedidorNuevo
+          ? _value.codigoMedidorNuevo
+          : codigoMedidorNuevo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      instalacionAgua: freezed == instalacionAgua
+          ? _value.instalacionAgua
+          : instalacionAgua // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      instalacionDesague: freezed == instalacionDesague
+          ? _value.instalacionDesague
+          : instalacionDesague // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      otroTrabajo: freezed == otroTrabajo
+          ? _value.otroTrabajo
+          : otroTrabajo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      trabajoAEjecutar: freezed == trabajoAEjecutar
+          ? _value.trabajoAEjecutar
+          : trabajoAEjecutar // ignore: cast_nullable_to_non_nullable
+              as String?,
+      ubicacion: freezed == ubicacion
+          ? _value.ubicacion
+          : ubicacion // ignore: cast_nullable_to_non_nullable
+              as String?,
+      propietario: freezed == propietario
+          ? _value.propietario
+          : propietario // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaSupervisorUrl: freezed == firmaSupervisorUrl
+          ? _value.firmaSupervisorUrl
+          : firmaSupervisorUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaJefeCuadrillaUrl: freezed == firmaJefeCuadrillaUrl
+          ? _value.firmaJefeCuadrillaUrl
+          : firmaJefeCuadrillaUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaUsuarioUrl: freezed == firmaUsuarioUrl
+          ? _value.firmaUsuarioUrl
+          : firmaUsuarioUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      supervisorNombre: freezed == supervisorNombre
+          ? _value.supervisorNombre
+          : supervisorNombre // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -498,6 +666,7 @@ class __$$OsDtoImplCopyWithImpl<$Res>
 class _$OsDtoImpl implements _OsDto {
   const _$OsDtoImpl(
       {@JsonKey(name: 'id') required this.id,
+      @JsonKey(name: 'tipo_orden') this.tipoOrden,
       @JsonKey(name: 'numero_orden') this.numeroOrden,
       @JsonKey(name: 'reclamo_id') this.reclamoId,
       @JsonKey(name: 'supervisor_id') this.supervisorId,
@@ -523,7 +692,18 @@ class _$OsDtoImpl implements _OsDto {
       final List<String> fotosSolucionUrls = const [],
       @JsonKey(name: 'reclamo') this.reclamo,
       @JsonKey(name: 'cuadrilla') this.cuadrilla,
-      @JsonKey(name: 'responsable') this.responsable})
+      @JsonKey(name: 'responsable') this.responsable,
+      @JsonKey(name: 'codigo_medidor_nuevo') this.codigoMedidorNuevo,
+      @JsonKey(name: 'instalacion_agua') this.instalacionAgua,
+      @JsonKey(name: 'instalacion_desague') this.instalacionDesague,
+      @JsonKey(name: 'otro_trabajo') this.otroTrabajo,
+      @JsonKey(name: 'trabajo_a_ejecutar') this.trabajoAEjecutar,
+      @JsonKey(name: 'ubicacion') this.ubicacion,
+      @JsonKey(name: 'propietario') this.propietario,
+      @JsonKey(name: 'firma_supervisor_url') this.firmaSupervisorUrl,
+      @JsonKey(name: 'firma_jefe_cuadrilla_url') this.firmaJefeCuadrillaUrl,
+      @JsonKey(name: 'firma_usuario_url') this.firmaUsuarioUrl,
+      @JsonKey(name: 'supervisor_nombre') this.supervisorNombre})
       : _fotosProblemaUrls = fotosProblemaUrls,
         _fotosSolucionUrls = fotosSolucionUrls;
 
@@ -533,6 +713,9 @@ class _$OsDtoImpl implements _OsDto {
   @override
   @JsonKey(name: 'id')
   final int id;
+  @override
+  @JsonKey(name: 'tipo_orden')
+  final String? tipoOrden;
   @override
   @JsonKey(name: 'numero_orden')
   final String? numeroOrden;
@@ -619,10 +802,43 @@ class _$OsDtoImpl implements _OsDto {
   @override
   @JsonKey(name: 'responsable')
   final ResponsableDto? responsable;
+  @override
+  @JsonKey(name: 'codigo_medidor_nuevo')
+  final String? codigoMedidorNuevo;
+  @override
+  @JsonKey(name: 'instalacion_agua')
+  final bool? instalacionAgua;
+  @override
+  @JsonKey(name: 'instalacion_desague')
+  final bool? instalacionDesague;
+  @override
+  @JsonKey(name: 'otro_trabajo')
+  final String? otroTrabajo;
+  @override
+  @JsonKey(name: 'trabajo_a_ejecutar')
+  final String? trabajoAEjecutar;
+  @override
+  @JsonKey(name: 'ubicacion')
+  final String? ubicacion;
+  @override
+  @JsonKey(name: 'propietario')
+  final String? propietario;
+  @override
+  @JsonKey(name: 'firma_supervisor_url')
+  final String? firmaSupervisorUrl;
+  @override
+  @JsonKey(name: 'firma_jefe_cuadrilla_url')
+  final String? firmaJefeCuadrillaUrl;
+  @override
+  @JsonKey(name: 'firma_usuario_url')
+  final String? firmaUsuarioUrl;
+  @override
+  @JsonKey(name: 'supervisor_nombre')
+  final String? supervisorNombre;
 
   @override
   String toString() {
-    return 'OsDto(id: $id, numeroOrden: $numeroOrden, reclamoId: $reclamoId, supervisorId: $supervisorId, cuadrillaId: $cuadrillaId, sectorId: $sectorId, fechaProgramacion: $fechaProgramacion, fechaEjecucionInicio: $fechaEjecucionInicio, fechaEjecucionFin: $fechaEjecucionFin, estadoOrden: $estadoOrden, insumosUtilizados: $insumosUtilizados, observacionesGasfitero: $observacionesGasfitero, rutaCarpetaEvidencias: $rutaCarpetaEvidencias, createdAt: $createdAt, trabajoEjecutado: $trabajoEjecutado, problemas: $problemas, soluciones: $soluciones, comentariosInstrucciones: $comentariosInstrucciones, latitud: $latitud, longitud: $longitud, fotosProblemaUrls: $fotosProblemaUrls, fotosSolucionUrls: $fotosSolucionUrls, reclamo: $reclamo, cuadrilla: $cuadrilla, responsable: $responsable)';
+    return 'OsDto(id: $id, tipoOrden: $tipoOrden, numeroOrden: $numeroOrden, reclamoId: $reclamoId, supervisorId: $supervisorId, cuadrillaId: $cuadrillaId, sectorId: $sectorId, fechaProgramacion: $fechaProgramacion, fechaEjecucionInicio: $fechaEjecucionInicio, fechaEjecucionFin: $fechaEjecucionFin, estadoOrden: $estadoOrden, insumosUtilizados: $insumosUtilizados, observacionesGasfitero: $observacionesGasfitero, rutaCarpetaEvidencias: $rutaCarpetaEvidencias, createdAt: $createdAt, trabajoEjecutado: $trabajoEjecutado, problemas: $problemas, soluciones: $soluciones, comentariosInstrucciones: $comentariosInstrucciones, latitud: $latitud, longitud: $longitud, fotosProblemaUrls: $fotosProblemaUrls, fotosSolucionUrls: $fotosSolucionUrls, reclamo: $reclamo, cuadrilla: $cuadrilla, responsable: $responsable, codigoMedidorNuevo: $codigoMedidorNuevo, instalacionAgua: $instalacionAgua, instalacionDesague: $instalacionDesague, otroTrabajo: $otroTrabajo, trabajoAEjecutar: $trabajoAEjecutar, ubicacion: $ubicacion, propietario: $propietario, firmaSupervisorUrl: $firmaSupervisorUrl, firmaJefeCuadrillaUrl: $firmaJefeCuadrillaUrl, firmaUsuarioUrl: $firmaUsuarioUrl, supervisorNombre: $supervisorNombre)';
   }
 
   @override
@@ -631,6 +847,8 @@ class _$OsDtoImpl implements _OsDto {
         (other.runtimeType == runtimeType &&
             other is _$OsDtoImpl &&
             (identical(other.id, id) || other.id == id) &&
+            (identical(other.tipoOrden, tipoOrden) ||
+                other.tipoOrden == tipoOrden) &&
             (identical(other.numeroOrden, numeroOrden) ||
                 other.numeroOrden == numeroOrden) &&
             (identical(other.reclamoId, reclamoId) ||
@@ -677,7 +895,29 @@ class _$OsDtoImpl implements _OsDto {
             (identical(other.cuadrilla, cuadrilla) ||
                 other.cuadrilla == cuadrilla) &&
             (identical(other.responsable, responsable) ||
-                other.responsable == responsable));
+                other.responsable == responsable) &&
+            (identical(other.codigoMedidorNuevo, codigoMedidorNuevo) ||
+                other.codigoMedidorNuevo == codigoMedidorNuevo) &&
+            (identical(other.instalacionAgua, instalacionAgua) ||
+                other.instalacionAgua == instalacionAgua) &&
+            (identical(other.instalacionDesague, instalacionDesague) ||
+                other.instalacionDesague == instalacionDesague) &&
+            (identical(other.otroTrabajo, otroTrabajo) ||
+                other.otroTrabajo == otroTrabajo) &&
+            (identical(other.trabajoAEjecutar, trabajoAEjecutar) ||
+                other.trabajoAEjecutar == trabajoAEjecutar) &&
+            (identical(other.ubicacion, ubicacion) ||
+                other.ubicacion == ubicacion) &&
+            (identical(other.propietario, propietario) ||
+                other.propietario == propietario) &&
+            (identical(other.firmaSupervisorUrl, firmaSupervisorUrl) ||
+                other.firmaSupervisorUrl == firmaSupervisorUrl) &&
+            (identical(other.firmaJefeCuadrillaUrl, firmaJefeCuadrillaUrl) ||
+                other.firmaJefeCuadrillaUrl == firmaJefeCuadrillaUrl) &&
+            (identical(other.firmaUsuarioUrl, firmaUsuarioUrl) ||
+                other.firmaUsuarioUrl == firmaUsuarioUrl) &&
+            (identical(other.supervisorNombre, supervisorNombre) ||
+                other.supervisorNombre == supervisorNombre));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -685,6 +925,7 @@ class _$OsDtoImpl implements _OsDto {
   int get hashCode => Object.hashAll([
         runtimeType,
         id,
+        tipoOrden,
         numeroOrden,
         reclamoId,
         supervisorId,
@@ -708,7 +949,18 @@ class _$OsDtoImpl implements _OsDto {
         const DeepCollectionEquality().hash(_fotosSolucionUrls),
         reclamo,
         cuadrilla,
-        responsable
+        responsable,
+        codigoMedidorNuevo,
+        instalacionAgua,
+        instalacionDesague,
+        otroTrabajo,
+        trabajoAEjecutar,
+        ubicacion,
+        propietario,
+        firmaSupervisorUrl,
+        firmaJefeCuadrillaUrl,
+        firmaUsuarioUrl,
+        supervisorNombre
       ]);
 
   /// Create a copy of OsDto
@@ -729,44 +981,60 @@ class _$OsDtoImpl implements _OsDto {
 
 abstract class _OsDto implements OsDto {
   const factory _OsDto(
-          {@JsonKey(name: 'id') required final int id,
-          @JsonKey(name: 'numero_orden') final String? numeroOrden,
-          @JsonKey(name: 'reclamo_id') final int? reclamoId,
-          @JsonKey(name: 'supervisor_id') final int? supervisorId,
-          @JsonKey(name: 'cuadrilla_id') final int? cuadrillaId,
-          @JsonKey(name: 'sector_id') final int? sectorId,
-          @JsonKey(name: 'fecha_programacion') final String? fechaProgramacion,
-          @JsonKey(name: 'fecha_ejecucion_inicio')
-          final String? fechaEjecucionInicio,
-          @JsonKey(name: 'fecha_ejecucion_fin') final String? fechaEjecucionFin,
-          @JsonKey(name: 'estado_orden') final String? estadoOrden,
-          @JsonKey(name: 'insumos_utilizados') final String? insumosUtilizados,
-          @JsonKey(name: 'observaciones_gasfitero')
-          final String? observacionesGasfitero,
-          @JsonKey(name: 'ruta_carpeta_evidencias')
-          final String? rutaCarpetaEvidencias,
-          @JsonKey(name: 'created_at') final String? createdAt,
-          @JsonKey(name: 'trabajo_ejecutado') final String? trabajoEjecutado,
-          @JsonKey(name: 'problemas') final String? problemas,
-          @JsonKey(name: 'soluciones') final String? soluciones,
-          @JsonKey(name: 'comentarios_instrucciones')
-          final String? comentariosInstrucciones,
-          @JsonKey(name: 'latitud') final double? latitud,
-          @JsonKey(name: 'longitud') final double? longitud,
-          @JsonKey(name: 'fotos_problema_urls')
-          final List<String> fotosProblemaUrls,
-          @JsonKey(name: 'fotos_solucion_urls')
-          final List<String> fotosSolucionUrls,
-          @JsonKey(name: 'reclamo') final ReclamoDto? reclamo,
-          @JsonKey(name: 'cuadrilla') final CuadrillaDto? cuadrilla,
-          @JsonKey(name: 'responsable') final ResponsableDto? responsable}) =
-      _$OsDtoImpl;
+      {@JsonKey(name: 'id') required final int id,
+      @JsonKey(name: 'tipo_orden') final String? tipoOrden,
+      @JsonKey(name: 'numero_orden') final String? numeroOrden,
+      @JsonKey(name: 'reclamo_id') final int? reclamoId,
+      @JsonKey(name: 'supervisor_id') final int? supervisorId,
+      @JsonKey(name: 'cuadrilla_id') final int? cuadrillaId,
+      @JsonKey(name: 'sector_id') final int? sectorId,
+      @JsonKey(name: 'fecha_programacion') final String? fechaProgramacion,
+      @JsonKey(name: 'fecha_ejecucion_inicio')
+      final String? fechaEjecucionInicio,
+      @JsonKey(name: 'fecha_ejecucion_fin') final String? fechaEjecucionFin,
+      @JsonKey(name: 'estado_orden') final String? estadoOrden,
+      @JsonKey(name: 'insumos_utilizados') final String? insumosUtilizados,
+      @JsonKey(name: 'observaciones_gasfitero')
+      final String? observacionesGasfitero,
+      @JsonKey(name: 'ruta_carpeta_evidencias')
+      final String? rutaCarpetaEvidencias,
+      @JsonKey(name: 'created_at') final String? createdAt,
+      @JsonKey(name: 'trabajo_ejecutado') final String? trabajoEjecutado,
+      @JsonKey(name: 'problemas') final String? problemas,
+      @JsonKey(name: 'soluciones') final String? soluciones,
+      @JsonKey(name: 'comentarios_instrucciones')
+      final String? comentariosInstrucciones,
+      @JsonKey(name: 'latitud') final double? latitud,
+      @JsonKey(name: 'longitud') final double? longitud,
+      @JsonKey(name: 'fotos_problema_urls')
+      final List<String> fotosProblemaUrls,
+      @JsonKey(name: 'fotos_solucion_urls')
+      final List<String> fotosSolucionUrls,
+      @JsonKey(name: 'reclamo') final ReclamoDto? reclamo,
+      @JsonKey(name: 'cuadrilla') final CuadrillaDto? cuadrilla,
+      @JsonKey(name: 'responsable') final ResponsableDto? responsable,
+      @JsonKey(name: 'codigo_medidor_nuevo') final String? codigoMedidorNuevo,
+      @JsonKey(name: 'instalacion_agua') final bool? instalacionAgua,
+      @JsonKey(name: 'instalacion_desague') final bool? instalacionDesague,
+      @JsonKey(name: 'otro_trabajo') final String? otroTrabajo,
+      @JsonKey(name: 'trabajo_a_ejecutar') final String? trabajoAEjecutar,
+      @JsonKey(name: 'ubicacion') final String? ubicacion,
+      @JsonKey(name: 'propietario') final String? propietario,
+      @JsonKey(name: 'firma_supervisor_url') final String? firmaSupervisorUrl,
+      @JsonKey(name: 'firma_jefe_cuadrilla_url')
+      final String? firmaJefeCuadrillaUrl,
+      @JsonKey(name: 'firma_usuario_url') final String? firmaUsuarioUrl,
+      @JsonKey(name: 'supervisor_nombre')
+      final String? supervisorNombre}) = _$OsDtoImpl;
 
   factory _OsDto.fromJson(Map<String, dynamic> json) = _$OsDtoImpl.fromJson;
 
   @override
   @JsonKey(name: 'id')
   int get id;
+  @override
+  @JsonKey(name: 'tipo_orden')
+  String? get tipoOrden;
   @override
   @JsonKey(name: 'numero_orden')
   String? get numeroOrden;
@@ -839,6 +1107,39 @@ abstract class _OsDto implements OsDto {
   @override
   @JsonKey(name: 'responsable')
   ResponsableDto? get responsable;
+  @override
+  @JsonKey(name: 'codigo_medidor_nuevo')
+  String? get codigoMedidorNuevo;
+  @override
+  @JsonKey(name: 'instalacion_agua')
+  bool? get instalacionAgua;
+  @override
+  @JsonKey(name: 'instalacion_desague')
+  bool? get instalacionDesague;
+  @override
+  @JsonKey(name: 'otro_trabajo')
+  String? get otroTrabajo;
+  @override
+  @JsonKey(name: 'trabajo_a_ejecutar')
+  String? get trabajoAEjecutar;
+  @override
+  @JsonKey(name: 'ubicacion')
+  String? get ubicacion;
+  @override
+  @JsonKey(name: 'propietario')
+  String? get propietario;
+  @override
+  @JsonKey(name: 'firma_supervisor_url')
+  String? get firmaSupervisorUrl;
+  @override
+  @JsonKey(name: 'firma_jefe_cuadrilla_url')
+  String? get firmaJefeCuadrillaUrl;
+  @override
+  @JsonKey(name: 'firma_usuario_url')
+  String? get firmaUsuarioUrl;
+  @override
+  @JsonKey(name: 'supervisor_nombre')
+  String? get supervisorNombre;
 
   /// Create a copy of OsDto
   /// with the given fields replaced by the non-null parameter values.

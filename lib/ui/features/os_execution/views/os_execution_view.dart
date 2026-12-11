@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../../data/repositories/catalog_repository.dart';
 import '../../../../data/repositories/os_repository.dart';
 import '../../../../domain/models/os.dart';
+import '../../../../domain/models/os_tipo.dart';
 import '../../../../domain/use_cases/save_os_report_use_case.dart';
 import '../../../../data/services/sync_queue_storage_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -10,13 +11,14 @@ import '../view_models/os_execution_view_model.dart';
 import '../../os_detail/widgets/os_detail_section.dart';
 import '../widgets/execution_step_card.dart';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import '../widgets/execution_location_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../common/widgets/voice_text_field.dart';
 import 'package:signature/signature.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class OsExecutionView extends StatelessWidget {
   final Os os;
@@ -152,13 +154,13 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Solución de la orden de servicio',
+            Text('Solución de la ${os.nombreTipo}',
                 maxLines: 2,
                 style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: c.onSurface)),
-            Text('O.S. N.° ${os.numeroOrden ?? os.id}',
+            Text('${os.siglaTipo} N.° ${os.numeroOrden ?? os.id}',
                 style: TextStyle(fontSize: 13, color: c.onSurfaceVariant)),
           ],
         ),
@@ -220,7 +222,13 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                                             horizontal: 12),
                                         child: Column(
                                           children: [
-                                            _buildReclamoSection(c, os),
+                                            if (os.esOt) ...[
+                                              _buildOrdenTrabajoSection(c, os),
+                                              const SizedBox(height: 12),
+                                              _buildFirmaSupervisor(
+                                                  context, c, os),
+                                            ] else
+                                              _buildReclamoSection(c, os),
                                             const SizedBox(height: 12),
                                             _buildCuadrillaSection(c, os),
                                             const SizedBox(height: 12),
@@ -275,6 +283,10 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                                         CrossAxisAlignment.stretch,
                                     children: [
                                       _buildLocation(c, vm),
+                                      if (vm.esOt) ...[
+                                        const SizedBox(height: 12),
+                                        _buildMedidorNuevoField(c, vm),
+                                      ],
                                       _buildConfirmStep(
                                         c: c,
                                         vm: vm,
@@ -376,7 +388,9 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                                 ExecutionStepCard(
                                   key: _stepKeys[4],
                                   number: 5,
-                                  title: _stepTitles[4],
+                                  title: os.esOt
+                                      ? 'Cierre y firmas'
+                                      : _stepTitles[4],
                                   completed: vm.fechaFin != null,
                                   confirmed: vm.pasoConfirmado(4),
                                   active: pending == 4,
@@ -404,103 +418,47 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                                             pending == 4,
                                       ),
                                       const SizedBox(height: 12),
-                                      Text('Firma de conformidad (opcional)',
-                                          style: TextStyle(
-                                              color: c.onSurfaceVariant,
-                                              fontSize: 14)),
-                                      const SizedBox(height: 12),
-                                      if (vm.userSignature != null) ...[
-                                        Container(
-                                          width: double.infinity,
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: c.surface,
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            border: Border.all(color: c.border),
-                                          ),
-                                          child: Column(
-                                            children: [
-                                              Text('Firma del Usuario',
-                                                  style: TextStyle(
-                                                      color: c.onSurfaceVariant,
-                                                      fontSize: 13)),
-                                              const SizedBox(height: 8),
-                                              Container(
-                                                height: 100,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.grey[100],
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                ),
-                                                child: Image.memory(
-                                                    vm.userSignature!,
-                                                    fit: BoxFit.contain),
-                                              ),
-                                              const SizedBox(height: 8),
-                                              TextButton.icon(
-                                                onPressed: () {
-                                                  vm.setSignature(null);
-                                                  // Limpiar el archivo temporal
-                                                  getTemporaryDirectory()
-                                                      .then((tempDir) {
-                                                    final file = File(
-                                                        '${tempDir.path}/signature_${vm.os.id}.png');
-                                                    if (file.existsSync()) {
-                                                      file.deleteSync();
-                                                    }
-                                                  });
-                                                },
-                                                icon: const Icon(
-                                                    Icons.delete_outline,
-                                                    size: 18),
-                                                label: const Text(
-                                                    'Eliminar firma'),
-                                                style: TextButton.styleFrom(
-                                                    foregroundColor:
-                                                        const Color(
-                                                            0xFFDC2626)),
-                                              )
-                                            ],
-                                          ),
+                                      if (vm.esOt) ...[
+                                        _buildFirmaBlock(
+                                          context: context,
+                                          c: c,
+                                          titulo:
+                                              'Firma del jefe de cuadrilla (obligatoria)',
+                                          tituloFirma:
+                                              'Firma del jefe de cuadrilla',
+                                          etiquetaRegistrar:
+                                              'Registrar firma del jefe de cuadrilla',
+                                          firma: vm.userSignature,
+                                          onGuardar: vm.guardarFirma,
+                                          onEliminar: vm.eliminarFirma,
                                         ),
-                                        const SizedBox(height: 16),
-                                      ],
-                                      SizedBox(
-                                        width: double.infinity,
-                                        child: OutlinedButton.icon(
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: c.primary,
-                                            minimumSize: const Size(0, 54),
-                                            padding: const EdgeInsets.all(14),
-                                            side: BorderSide(color: c.primary),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                          ),
-                                          icon: const Icon(Icons.draw),
-                                          label: Text(
-                                              vm.userSignature == null
-                                                  ? 'Registrar firma de conformidad'
-                                                  : 'Modificar firma',
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontFamily: 'Outfit')),
-                                          onPressed: () async {
-                                            FocusManager.instance.primaryFocus
-                                                ?.unfocus();
-                                            await Future.delayed(const Duration(
-                                                milliseconds: 150));
-                                            if (context.mounted) {
-                                              await _showSignaturePad(
-                                                  context, vm);
-                                              FocusManager.instance.primaryFocus
-                                                  ?.unfocus();
-                                            }
-                                          },
+                                        const SizedBox(height: 20),
+                                        _buildFirmaBlock(
+                                          context: context,
+                                          c: c,
+                                          titulo:
+                                              'Conformidad del usuario (opcional)',
+                                          tituloFirma: 'Firma del usuario',
+                                          etiquetaRegistrar:
+                                              'Registrar firma de conformidad',
+                                          firma: vm.firmaConformidad,
+                                          onGuardar: vm.guardarFirmaConformidad,
+                                          onEliminar:
+                                              vm.eliminarFirmaConformidad,
                                         ),
-                                      ),
+                                      ] else
+                                        _buildFirmaBlock(
+                                          context: context,
+                                          c: c,
+                                          titulo:
+                                              'Firma de conformidad (opcional)',
+                                          tituloFirma: 'Firma del Usuario',
+                                          etiquetaRegistrar:
+                                              'Registrar firma de conformidad',
+                                          firma: vm.userSignature,
+                                          onGuardar: vm.guardarFirma,
+                                          onEliminar: vm.eliminarFirma,
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -547,7 +505,7 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
               Text(
                   pending == null
                       ? 'Registro completo · Listo para finalizar'
-                      : 'Paso ${pending + 1} de 5 · ${_stepTitles[pending]}',
+                      : 'Paso ${pending + 1} de 5 · ${pending == 4 && vm.esOt ? 'Cierre y firma' : _stepTitles[pending]}',
                   style: TextStyle(
                       color: c.onSurface,
                       fontSize: 14,
@@ -792,7 +750,7 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-          vm.errorMsg ?? 'O.S. finalizada y enviada al sistema correctamente.',
+          vm.errorMsg ?? '${vm.os.siglaTipo} finalizada y enviada al sistema correctamente.',
           style: const TextStyle(color: Colors.white),
         ),
         backgroundColor: vm.errorMsg == null
@@ -872,6 +830,126 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
         MapEntry('Direccion', r?.direccion ?? ''),
         MapEntry('Fecha registro', r?.fechaRegistro ?? ''),
       ],
+    );
+  }
+
+  Widget _buildOrdenTrabajoSection(AppColors c, Os os) {
+    return OsDetailSection(
+      title: 'Inf. de la Orden de Trabajo',
+      c: c,
+      fields: [
+        MapEntry('Trabajo', os.tiposTrabajo ?? ''),
+        MapEntry('Trabajo a ejecutar', os.trabajoAEjecutar ?? ''),
+        MapEntry('Número de medidor nuevo', os.codigoMedidorNuevo ?? ''),
+        MapEntry('Ubicación', os.ubicacion ?? ''),
+        MapEntry('Propietario', os.propietario ?? ''),
+        MapEntry('Supervisor', os.supervisorNombre ?? ''),
+      ],
+    );
+  }
+
+  /// Firma del supervisor de Distribución. Por ahora es opcional: si no
+  /// firmó, se indica sin bloquear el trabajo.
+  Widget _buildFirmaSupervisor(BuildContext context, AppColors c, Os os) {
+    final firmada = os.tieneFirmaSupervisor;
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: firmada ? () => _verFirmaSupervisor(context, c, os) : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.border),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                firmada ? Icons.verified_outlined : Icons.draw_outlined,
+                color: firmada ? c.primary : c.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      firmada
+                          ? 'Ver firma del supervisor'
+                          : 'Sin firma del supervisor',
+                      style: TextStyle(
+                        color: firmada ? c.primary : c.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    if (os.supervisorNombre?.trim().isNotEmpty == true)
+                      Text(
+                        os.supervisorNombre!.trim(),
+                        style: TextStyle(
+                            color: c.onSurfaceVariant, fontSize: 12),
+                      ),
+                  ],
+                ),
+              ),
+              if (firmada)
+                Icon(Icons.chevron_right_rounded, color: c.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _verFirmaSupervisor(BuildContext context, AppColors c, Os os) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.surface,
+        title: const Text('Firma del supervisor'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 180,
+              width: double.maxFinite,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: c.border),
+              ),
+              child: CachedNetworkImage(
+                imageUrl: os.firmaSupervisorUrl!.trim(),
+                fit: BoxFit.contain,
+                placeholder: (_, __) => Center(
+                    child: CircularProgressIndicator(color: c.primary)),
+                errorWidget: (_, __, ___) => Center(
+                  child: Text(
+                    'No se pudo cargar la firma. Revise su conexión.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.onSurfaceVariant),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (os.supervisorNombre?.trim().isNotEmpty == true)
+              Text(os.supervisorNombre!.trim(),
+                  style: TextStyle(
+                      color: c.onSurface, fontWeight: FontWeight.w600)),
+            Text('Supervisor del área de Distribución',
+                style: TextStyle(color: c.onSurfaceVariant, fontSize: 12)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1442,6 +1520,52 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
     );
   }
 
+  /// Solo O.T.: el técnico registra el número del medidor instalado al
+  /// iniciar el trabajo. Es opcional porque hay O.T. que no instalan medidor
+  /// (por ejemplo, un "otro trabajo").
+  Widget _buildMedidorNuevoField(AppColors c, OsExecutionViewModel vm) {
+    return TextFormField(
+      controller: vm.numeroMedidorController,
+      maxLength: 50,
+      textCapitalization: TextCapitalization.characters,
+      style: TextStyle(color: c.onSurface, fontSize: 13),
+      buildCounter: (context,
+              {required currentLength,
+              required isFocused,
+              required int? maxLength}) =>
+          null,
+      decoration: InputDecoration(
+        labelText: 'Número de medidor nuevo',
+        hintText: 'Ej. MED-0001',
+        helperText: 'Registra el número del medidor instalado.',
+        labelStyle: TextStyle(
+          color: c.primary,
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
+        ),
+        hintStyle:
+            TextStyle(color: c.onSurfaceVariant.withValues(alpha: 0.5)),
+        helperStyle: TextStyle(color: c.onSurfaceVariant, fontSize: 11),
+        filled: true,
+        fillColor: c.surface,
+        contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c.primary, width: 1.5),
+        ),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+      ),
+    );
+  }
+
   Widget _buildTextField({
     required AppColors c,
     required TextEditingController controller,
@@ -1464,8 +1588,90 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
     );
   }
 
-  Future<void> _showSignaturePad(
-      BuildContext context, OsExecutionViewModel vm) {
+  /// Bloque de una firma: vista previa, eliminar y registrar/modificar.
+  Widget _buildFirmaBlock({
+    required BuildContext context,
+    required AppColors c,
+    required String titulo,
+    required String tituloFirma,
+    required String etiquetaRegistrar,
+    required Uint8List? firma,
+    required Future<void> Function(Uint8List bytes) onGuardar,
+    required Future<void> Function() onEliminar,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(titulo,
+            style: TextStyle(color: c.onSurfaceVariant, fontSize: 14)),
+        const SizedBox(height: 12),
+        if (firma != null) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.border),
+            ),
+            child: Column(
+              children: [
+                Text(tituloFirma,
+                    style: TextStyle(color: c.onSurfaceVariant, fontSize: 13)),
+                const SizedBox(height: 8),
+                Container(
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Image.memory(firma, fit: BoxFit.contain),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: onEliminar,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Eliminar firma'),
+                  style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFDC2626)),
+                )
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: c.primary,
+              minimumSize: const Size(0, 54),
+              padding: const EdgeInsets.all(14),
+              side: BorderSide(color: c.primary),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: const Icon(Icons.draw),
+            label: Text(firma != null ? 'Modificar firma' : etiquetaRegistrar,
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontFamily: 'Outfit')),
+            onPressed: () async {
+              FocusManager.instance.primaryFocus?.unfocus();
+              await Future.delayed(const Duration(milliseconds: 150));
+              if (context.mounted) {
+                await _showSignaturePad(context, tituloFirma, onGuardar);
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showSignaturePad(BuildContext context, String titulo,
+      Future<void> Function(Uint8List bytes) onGuardar) {
     final SignatureController controller = SignatureController(
       penStrokeWidth: 3,
       penColor: Colors.black,
@@ -1499,7 +1705,8 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                         color: c.border,
                         borderRadius: BorderRadius.circular(2))),
                 const SizedBox(height: 16),
-                Text('Firma del Usuario',
+                Text(
+                    titulo,
                     style: TextStyle(
                         color: c.onSurface,
                         fontSize: 18,
@@ -1557,14 +1764,9 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                               if (controller.isNotEmpty) {
                                 final bytes = await controller.toPngBytes();
                                 if (bytes != null) {
-                                  // Save in memory for UI preview
-                                  vm.setSignature(bytes);
-
-                                  // Save temporary for PDF
-                                  final tempDir = await getTemporaryDirectory();
-                                  final file = File(
-                                      '${tempDir.path}/signature_${vm.os.id}.png');
-                                  await file.writeAsBytes(bytes);
+                                  // En memoria para la vista previa y en
+                                  // archivo para el envío y el PDF.
+                                  await onGuardar(bytes);
                                 }
                               }
                               if (context.mounted) Navigator.pop(context);

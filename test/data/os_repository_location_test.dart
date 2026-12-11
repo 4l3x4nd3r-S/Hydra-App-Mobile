@@ -110,6 +110,15 @@ class _FakeStorage implements SyncQueueStorageService {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> getPendingOrderProgress() async => [];
+
+  @override
+  Future<void> markOrderProgressSynced(int osId) async {}
+
+  @override
+  Future<void> clearUploadedEvidence(int osId) async {}
+
+  @override
   Future<void> markOrderStartSynced(int osId) async {
     log.add('start-synced:$osId');
   }

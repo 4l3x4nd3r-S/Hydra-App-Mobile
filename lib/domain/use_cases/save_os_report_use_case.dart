@@ -23,6 +23,7 @@ class SaveOsReportUseCase {
     String? fotosSolucionUrls,
     String? fechaEjecucionInicio,
     String? fechaEjecucionFin,
+    String? codigoMedidorNuevo,
   }) async {
     await _osRepository.saveReportOffline(
       osId: osId,
@@ -39,6 +40,7 @@ class SaveOsReportUseCase {
       fotosSolucionUrls: fotosSolucionUrls,
       fechaEjecucionInicio: fechaEjecucionInicio,
       fechaEjecucionFin: fechaEjecucionFin,
+      codigoMedidorNuevo: codigoMedidorNuevo,
     );
     // Se espera la sincronización para subir al sistema de inmediato si hay red.
     await _osRepository.triggerSync();

@@ -40,6 +40,7 @@ class AuthRepository {
     }
     await _sessionStorage.saveUserName(nombre);
     await _sessionStorage.saveUserRole(rol);
+    await _sessionStorage.saveUserArea(userJson['area'] as String?);
     await _sessionStorage.saveUserCode(codigoEmpleado);
     if (userId != null) {
       await _sessionStorage.saveUserId(userId);
@@ -65,6 +66,7 @@ class AuthRepository {
       final codigoEmpleado = userJson['codigo_empleado'] as String?;
 
       await _sessionStorage.saveUserRole(rol);
+      await _sessionStorage.saveUserArea(userJson['area'] as String?);
       if (nombre != null) {
         await _sessionStorage.saveUserName(nombre);
       }
@@ -104,6 +106,11 @@ class AuthRepository {
 
   Future<String?> getUserRole() async {
     return _sessionStorage.getUserRole();
+  }
+
+  /// `MANTENIMIENTO` u `DISTRIBUCION`; `null` en sesiones antiguas.
+  Future<String?> getUserArea() async {
+    return _sessionStorage.getUserArea();
   }
 
   Future<String?> getUserCode() async {

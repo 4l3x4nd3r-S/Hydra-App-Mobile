@@ -17,6 +17,10 @@ final _privateConstructorUsedError = UnsupportedError(
 /// @nodoc
 mixin _$Os {
   int get id => throw _privateConstructorUsedError;
+
+  /// `OS` (Mantenimiento, nace de un reclamo) u `OT` (Distribución,
+  /// instalaciones). Las órdenes antiguas llegan sin tipo: son O.S.
+  String get tipoOrden => throw _privateConstructorUsedError;
   String? get numeroOrden => throw _privateConstructorUsedError;
   int? get reclamoId => throw _privateConstructorUsedError;
   int? get supervisorId => throw _privateConstructorUsedError;
@@ -40,7 +44,25 @@ mixin _$Os {
   List<String> get fotosSolucionUrls => throw _privateConstructorUsedError;
   Reclamo? get reclamo => throw _privateConstructorUsedError;
   Cuadrilla? get cuadrilla => throw _privateConstructorUsedError;
-  Gasfitero? get responsable => throw _privateConstructorUsedError;
+  Gasfitero? get responsable =>
+      throw _privateConstructorUsedError; // --- Solo O.T. (Distribución) ---
+  String? get codigoMedidorNuevo => throw _privateConstructorUsedError;
+  bool? get instalacionAgua => throw _privateConstructorUsedError;
+  bool? get instalacionDesague => throw _privateConstructorUsedError;
+  String? get otroTrabajo => throw _privateConstructorUsedError;
+  String? get trabajoAEjecutar => throw _privateConstructorUsedError;
+  String? get ubicacion => throw _privateConstructorUsedError;
+  String? get propietario => throw _privateConstructorUsedError;
+
+  /// Firma del supervisor de Distribución. Opcional: puede no venir.
+  String? get firmaSupervisorUrl => throw _privateConstructorUsedError;
+
+  /// Firma del jefe de cuadrilla registrada al cerrar la O.T.
+  String? get firmaJefeCuadrillaUrl => throw _privateConstructorUsedError;
+
+  /// Firma de conformidad del usuario que recibió el trabajo (opcional).
+  String? get firmaUsuarioUrl => throw _privateConstructorUsedError;
+  String? get supervisorNombre => throw _privateConstructorUsedError;
 
   /// Create a copy of Os
   /// with the given fields replaced by the non-null parameter values.
@@ -55,6 +77,7 @@ abstract class $OsCopyWith<$Res> {
   @useResult
   $Res call(
       {int id,
+      String tipoOrden,
       String? numeroOrden,
       int? reclamoId,
       int? supervisorId,
@@ -78,7 +101,18 @@ abstract class $OsCopyWith<$Res> {
       List<String> fotosSolucionUrls,
       Reclamo? reclamo,
       Cuadrilla? cuadrilla,
-      Gasfitero? responsable});
+      Gasfitero? responsable,
+      String? codigoMedidorNuevo,
+      bool? instalacionAgua,
+      bool? instalacionDesague,
+      String? otroTrabajo,
+      String? trabajoAEjecutar,
+      String? ubicacion,
+      String? propietario,
+      String? firmaSupervisorUrl,
+      String? firmaJefeCuadrillaUrl,
+      String? firmaUsuarioUrl,
+      String? supervisorNombre});
 
   $ReclamoCopyWith<$Res>? get reclamo;
   $CuadrillaCopyWith<$Res>? get cuadrilla;
@@ -100,6 +134,7 @@ class _$OsCopyWithImpl<$Res, $Val extends Os> implements $OsCopyWith<$Res> {
   @override
   $Res call({
     Object? id = null,
+    Object? tipoOrden = null,
     Object? numeroOrden = freezed,
     Object? reclamoId = freezed,
     Object? supervisorId = freezed,
@@ -124,12 +159,27 @@ class _$OsCopyWithImpl<$Res, $Val extends Os> implements $OsCopyWith<$Res> {
     Object? reclamo = freezed,
     Object? cuadrilla = freezed,
     Object? responsable = freezed,
+    Object? codigoMedidorNuevo = freezed,
+    Object? instalacionAgua = freezed,
+    Object? instalacionDesague = freezed,
+    Object? otroTrabajo = freezed,
+    Object? trabajoAEjecutar = freezed,
+    Object? ubicacion = freezed,
+    Object? propietario = freezed,
+    Object? firmaSupervisorUrl = freezed,
+    Object? firmaJefeCuadrillaUrl = freezed,
+    Object? firmaUsuarioUrl = freezed,
+    Object? supervisorNombre = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
           ? _value.id
           : id // ignore: cast_nullable_to_non_nullable
               as int,
+      tipoOrden: null == tipoOrden
+          ? _value.tipoOrden
+          : tipoOrden // ignore: cast_nullable_to_non_nullable
+              as String,
       numeroOrden: freezed == numeroOrden
           ? _value.numeroOrden
           : numeroOrden // ignore: cast_nullable_to_non_nullable
@@ -226,6 +276,50 @@ class _$OsCopyWithImpl<$Res, $Val extends Os> implements $OsCopyWith<$Res> {
           ? _value.responsable
           : responsable // ignore: cast_nullable_to_non_nullable
               as Gasfitero?,
+      codigoMedidorNuevo: freezed == codigoMedidorNuevo
+          ? _value.codigoMedidorNuevo
+          : codigoMedidorNuevo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      instalacionAgua: freezed == instalacionAgua
+          ? _value.instalacionAgua
+          : instalacionAgua // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      instalacionDesague: freezed == instalacionDesague
+          ? _value.instalacionDesague
+          : instalacionDesague // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      otroTrabajo: freezed == otroTrabajo
+          ? _value.otroTrabajo
+          : otroTrabajo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      trabajoAEjecutar: freezed == trabajoAEjecutar
+          ? _value.trabajoAEjecutar
+          : trabajoAEjecutar // ignore: cast_nullable_to_non_nullable
+              as String?,
+      ubicacion: freezed == ubicacion
+          ? _value.ubicacion
+          : ubicacion // ignore: cast_nullable_to_non_nullable
+              as String?,
+      propietario: freezed == propietario
+          ? _value.propietario
+          : propietario // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaSupervisorUrl: freezed == firmaSupervisorUrl
+          ? _value.firmaSupervisorUrl
+          : firmaSupervisorUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaJefeCuadrillaUrl: freezed == firmaJefeCuadrillaUrl
+          ? _value.firmaJefeCuadrillaUrl
+          : firmaJefeCuadrillaUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaUsuarioUrl: freezed == firmaUsuarioUrl
+          ? _value.firmaUsuarioUrl
+          : firmaUsuarioUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      supervisorNombre: freezed == supervisorNombre
+          ? _value.supervisorNombre
+          : supervisorNombre // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 
@@ -280,6 +374,7 @@ abstract class _$$OsImplCopyWith<$Res> implements $OsCopyWith<$Res> {
   @useResult
   $Res call(
       {int id,
+      String tipoOrden,
       String? numeroOrden,
       int? reclamoId,
       int? supervisorId,
@@ -303,7 +398,18 @@ abstract class _$$OsImplCopyWith<$Res> implements $OsCopyWith<$Res> {
       List<String> fotosSolucionUrls,
       Reclamo? reclamo,
       Cuadrilla? cuadrilla,
-      Gasfitero? responsable});
+      Gasfitero? responsable,
+      String? codigoMedidorNuevo,
+      bool? instalacionAgua,
+      bool? instalacionDesague,
+      String? otroTrabajo,
+      String? trabajoAEjecutar,
+      String? ubicacion,
+      String? propietario,
+      String? firmaSupervisorUrl,
+      String? firmaJefeCuadrillaUrl,
+      String? firmaUsuarioUrl,
+      String? supervisorNombre});
 
   @override
   $ReclamoCopyWith<$Res>? get reclamo;
@@ -325,6 +431,7 @@ class __$$OsImplCopyWithImpl<$Res> extends _$OsCopyWithImpl<$Res, _$OsImpl>
   @override
   $Res call({
     Object? id = null,
+    Object? tipoOrden = null,
     Object? numeroOrden = freezed,
     Object? reclamoId = freezed,
     Object? supervisorId = freezed,
@@ -349,12 +456,27 @@ class __$$OsImplCopyWithImpl<$Res> extends _$OsCopyWithImpl<$Res, _$OsImpl>
     Object? reclamo = freezed,
     Object? cuadrilla = freezed,
     Object? responsable = freezed,
+    Object? codigoMedidorNuevo = freezed,
+    Object? instalacionAgua = freezed,
+    Object? instalacionDesague = freezed,
+    Object? otroTrabajo = freezed,
+    Object? trabajoAEjecutar = freezed,
+    Object? ubicacion = freezed,
+    Object? propietario = freezed,
+    Object? firmaSupervisorUrl = freezed,
+    Object? firmaJefeCuadrillaUrl = freezed,
+    Object? firmaUsuarioUrl = freezed,
+    Object? supervisorNombre = freezed,
   }) {
     return _then(_$OsImpl(
       id: null == id
           ? _value.id
           : id // ignore: cast_nullable_to_non_nullable
               as int,
+      tipoOrden: null == tipoOrden
+          ? _value.tipoOrden
+          : tipoOrden // ignore: cast_nullable_to_non_nullable
+              as String,
       numeroOrden: freezed == numeroOrden
           ? _value.numeroOrden
           : numeroOrden // ignore: cast_nullable_to_non_nullable
@@ -451,6 +573,50 @@ class __$$OsImplCopyWithImpl<$Res> extends _$OsCopyWithImpl<$Res, _$OsImpl>
           ? _value.responsable
           : responsable // ignore: cast_nullable_to_non_nullable
               as Gasfitero?,
+      codigoMedidorNuevo: freezed == codigoMedidorNuevo
+          ? _value.codigoMedidorNuevo
+          : codigoMedidorNuevo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      instalacionAgua: freezed == instalacionAgua
+          ? _value.instalacionAgua
+          : instalacionAgua // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      instalacionDesague: freezed == instalacionDesague
+          ? _value.instalacionDesague
+          : instalacionDesague // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      otroTrabajo: freezed == otroTrabajo
+          ? _value.otroTrabajo
+          : otroTrabajo // ignore: cast_nullable_to_non_nullable
+              as String?,
+      trabajoAEjecutar: freezed == trabajoAEjecutar
+          ? _value.trabajoAEjecutar
+          : trabajoAEjecutar // ignore: cast_nullable_to_non_nullable
+              as String?,
+      ubicacion: freezed == ubicacion
+          ? _value.ubicacion
+          : ubicacion // ignore: cast_nullable_to_non_nullable
+              as String?,
+      propietario: freezed == propietario
+          ? _value.propietario
+          : propietario // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaSupervisorUrl: freezed == firmaSupervisorUrl
+          ? _value.firmaSupervisorUrl
+          : firmaSupervisorUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaJefeCuadrillaUrl: freezed == firmaJefeCuadrillaUrl
+          ? _value.firmaJefeCuadrillaUrl
+          : firmaJefeCuadrillaUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      firmaUsuarioUrl: freezed == firmaUsuarioUrl
+          ? _value.firmaUsuarioUrl
+          : firmaUsuarioUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      supervisorNombre: freezed == supervisorNombre
+          ? _value.supervisorNombre
+          : supervisorNombre // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -460,6 +626,7 @@ class __$$OsImplCopyWithImpl<$Res> extends _$OsCopyWithImpl<$Res, _$OsImpl>
 class _$OsImpl implements _Os {
   const _$OsImpl(
       {required this.id,
+      this.tipoOrden = 'OS',
       this.numeroOrden,
       this.reclamoId,
       this.supervisorId,
@@ -483,12 +650,29 @@ class _$OsImpl implements _Os {
       final List<String> fotosSolucionUrls = const [],
       this.reclamo,
       this.cuadrilla,
-      this.responsable})
+      this.responsable,
+      this.codigoMedidorNuevo,
+      this.instalacionAgua,
+      this.instalacionDesague,
+      this.otroTrabajo,
+      this.trabajoAEjecutar,
+      this.ubicacion,
+      this.propietario,
+      this.firmaSupervisorUrl,
+      this.firmaJefeCuadrillaUrl,
+      this.firmaUsuarioUrl,
+      this.supervisorNombre})
       : _fotosProblemaUrls = fotosProblemaUrls,
         _fotosSolucionUrls = fotosSolucionUrls;
 
   @override
   final int id;
+
+  /// `OS` (Mantenimiento, nace de un reclamo) u `OT` (Distribución,
+  /// instalaciones). Las órdenes antiguas llegan sin tipo: son O.S.
+  @override
+  @JsonKey()
+  final String tipoOrden;
   @override
   final String? numeroOrden;
   @override
@@ -553,10 +737,39 @@ class _$OsImpl implements _Os {
   final Cuadrilla? cuadrilla;
   @override
   final Gasfitero? responsable;
+// --- Solo O.T. (Distribución) ---
+  @override
+  final String? codigoMedidorNuevo;
+  @override
+  final bool? instalacionAgua;
+  @override
+  final bool? instalacionDesague;
+  @override
+  final String? otroTrabajo;
+  @override
+  final String? trabajoAEjecutar;
+  @override
+  final String? ubicacion;
+  @override
+  final String? propietario;
+
+  /// Firma del supervisor de Distribución. Opcional: puede no venir.
+  @override
+  final String? firmaSupervisorUrl;
+
+  /// Firma del jefe de cuadrilla registrada al cerrar la O.T.
+  @override
+  final String? firmaJefeCuadrillaUrl;
+
+  /// Firma de conformidad del usuario que recibió el trabajo (opcional).
+  @override
+  final String? firmaUsuarioUrl;
+  @override
+  final String? supervisorNombre;
 
   @override
   String toString() {
-    return 'Os(id: $id, numeroOrden: $numeroOrden, reclamoId: $reclamoId, supervisorId: $supervisorId, cuadrillaId: $cuadrillaId, sectorId: $sectorId, fechaProgramacion: $fechaProgramacion, fechaEjecucionInicio: $fechaEjecucionInicio, fechaEjecucionFin: $fechaEjecucionFin, estadoOrden: $estadoOrden, insumosUtilizados: $insumosUtilizados, observacionesGasfitero: $observacionesGasfitero, rutaCarpetaEvidencias: $rutaCarpetaEvidencias, createdAt: $createdAt, trabajoEjecutado: $trabajoEjecutado, problemas: $problemas, soluciones: $soluciones, comentariosInstrucciones: $comentariosInstrucciones, latitud: $latitud, longitud: $longitud, fotosProblemaUrls: $fotosProblemaUrls, fotosSolucionUrls: $fotosSolucionUrls, reclamo: $reclamo, cuadrilla: $cuadrilla, responsable: $responsable)';
+    return 'Os(id: $id, tipoOrden: $tipoOrden, numeroOrden: $numeroOrden, reclamoId: $reclamoId, supervisorId: $supervisorId, cuadrillaId: $cuadrillaId, sectorId: $sectorId, fechaProgramacion: $fechaProgramacion, fechaEjecucionInicio: $fechaEjecucionInicio, fechaEjecucionFin: $fechaEjecucionFin, estadoOrden: $estadoOrden, insumosUtilizados: $insumosUtilizados, observacionesGasfitero: $observacionesGasfitero, rutaCarpetaEvidencias: $rutaCarpetaEvidencias, createdAt: $createdAt, trabajoEjecutado: $trabajoEjecutado, problemas: $problemas, soluciones: $soluciones, comentariosInstrucciones: $comentariosInstrucciones, latitud: $latitud, longitud: $longitud, fotosProblemaUrls: $fotosProblemaUrls, fotosSolucionUrls: $fotosSolucionUrls, reclamo: $reclamo, cuadrilla: $cuadrilla, responsable: $responsable, codigoMedidorNuevo: $codigoMedidorNuevo, instalacionAgua: $instalacionAgua, instalacionDesague: $instalacionDesague, otroTrabajo: $otroTrabajo, trabajoAEjecutar: $trabajoAEjecutar, ubicacion: $ubicacion, propietario: $propietario, firmaSupervisorUrl: $firmaSupervisorUrl, firmaJefeCuadrillaUrl: $firmaJefeCuadrillaUrl, firmaUsuarioUrl: $firmaUsuarioUrl, supervisorNombre: $supervisorNombre)';
   }
 
   @override
@@ -565,6 +778,8 @@ class _$OsImpl implements _Os {
         (other.runtimeType == runtimeType &&
             other is _$OsImpl &&
             (identical(other.id, id) || other.id == id) &&
+            (identical(other.tipoOrden, tipoOrden) ||
+                other.tipoOrden == tipoOrden) &&
             (identical(other.numeroOrden, numeroOrden) ||
                 other.numeroOrden == numeroOrden) &&
             (identical(other.reclamoId, reclamoId) ||
@@ -611,13 +826,36 @@ class _$OsImpl implements _Os {
             (identical(other.cuadrilla, cuadrilla) ||
                 other.cuadrilla == cuadrilla) &&
             (identical(other.responsable, responsable) ||
-                other.responsable == responsable));
+                other.responsable == responsable) &&
+            (identical(other.codigoMedidorNuevo, codigoMedidorNuevo) ||
+                other.codigoMedidorNuevo == codigoMedidorNuevo) &&
+            (identical(other.instalacionAgua, instalacionAgua) ||
+                other.instalacionAgua == instalacionAgua) &&
+            (identical(other.instalacionDesague, instalacionDesague) ||
+                other.instalacionDesague == instalacionDesague) &&
+            (identical(other.otroTrabajo, otroTrabajo) ||
+                other.otroTrabajo == otroTrabajo) &&
+            (identical(other.trabajoAEjecutar, trabajoAEjecutar) ||
+                other.trabajoAEjecutar == trabajoAEjecutar) &&
+            (identical(other.ubicacion, ubicacion) ||
+                other.ubicacion == ubicacion) &&
+            (identical(other.propietario, propietario) ||
+                other.propietario == propietario) &&
+            (identical(other.firmaSupervisorUrl, firmaSupervisorUrl) ||
+                other.firmaSupervisorUrl == firmaSupervisorUrl) &&
+            (identical(other.firmaJefeCuadrillaUrl, firmaJefeCuadrillaUrl) ||
+                other.firmaJefeCuadrillaUrl == firmaJefeCuadrillaUrl) &&
+            (identical(other.firmaUsuarioUrl, firmaUsuarioUrl) ||
+                other.firmaUsuarioUrl == firmaUsuarioUrl) &&
+            (identical(other.supervisorNombre, supervisorNombre) ||
+                other.supervisorNombre == supervisorNombre));
   }
 
   @override
   int get hashCode => Object.hashAll([
         runtimeType,
         id,
+        tipoOrden,
         numeroOrden,
         reclamoId,
         supervisorId,
@@ -641,7 +879,18 @@ class _$OsImpl implements _Os {
         const DeepCollectionEquality().hash(_fotosSolucionUrls),
         reclamo,
         cuadrilla,
-        responsable
+        responsable,
+        codigoMedidorNuevo,
+        instalacionAgua,
+        instalacionDesague,
+        otroTrabajo,
+        trabajoAEjecutar,
+        ubicacion,
+        propietario,
+        firmaSupervisorUrl,
+        firmaJefeCuadrillaUrl,
+        firmaUsuarioUrl,
+        supervisorNombre
       ]);
 
   /// Create a copy of Os
@@ -656,6 +905,7 @@ class _$OsImpl implements _Os {
 abstract class _Os implements Os {
   const factory _Os(
       {required final int id,
+      final String tipoOrden,
       final String? numeroOrden,
       final int? reclamoId,
       final int? supervisorId,
@@ -679,10 +929,26 @@ abstract class _Os implements Os {
       final List<String> fotosSolucionUrls,
       final Reclamo? reclamo,
       final Cuadrilla? cuadrilla,
-      final Gasfitero? responsable}) = _$OsImpl;
+      final Gasfitero? responsable,
+      final String? codigoMedidorNuevo,
+      final bool? instalacionAgua,
+      final bool? instalacionDesague,
+      final String? otroTrabajo,
+      final String? trabajoAEjecutar,
+      final String? ubicacion,
+      final String? propietario,
+      final String? firmaSupervisorUrl,
+      final String? firmaJefeCuadrillaUrl,
+      final String? firmaUsuarioUrl,
+      final String? supervisorNombre}) = _$OsImpl;
 
   @override
   int get id;
+
+  /// `OS` (Mantenimiento, nace de un reclamo) u `OT` (Distribución,
+  /// instalaciones). Las órdenes antiguas llegan sin tipo: son O.S.
+  @override
+  String get tipoOrden;
   @override
   String? get numeroOrden;
   @override
@@ -730,7 +996,35 @@ abstract class _Os implements Os {
   @override
   Cuadrilla? get cuadrilla;
   @override
-  Gasfitero? get responsable;
+  Gasfitero? get responsable; // --- Solo O.T. (Distribución) ---
+  @override
+  String? get codigoMedidorNuevo;
+  @override
+  bool? get instalacionAgua;
+  @override
+  bool? get instalacionDesague;
+  @override
+  String? get otroTrabajo;
+  @override
+  String? get trabajoAEjecutar;
+  @override
+  String? get ubicacion;
+  @override
+  String? get propietario;
+
+  /// Firma del supervisor de Distribución. Opcional: puede no venir.
+  @override
+  String? get firmaSupervisorUrl;
+
+  /// Firma del jefe de cuadrilla registrada al cerrar la O.T.
+  @override
+  String? get firmaJefeCuadrillaUrl;
+
+  /// Firma de conformidad del usuario que recibió el trabajo (opcional).
+  @override
+  String? get firmaUsuarioUrl;
+  @override
+  String? get supervisorNombre;
 
   /// Create a copy of Os
   /// with the given fields replaced by the non-null parameter values.

@@ -27,6 +27,10 @@ class OsRepository {
   Stream<void> get syncStream => _syncController.stream;
 
   Completer<void>? _activeSync;
+
+  /// Los envíos de avance van uno detrás de otro: así cada uno lee de la
+  /// cola el estado más reciente y no se pisan entre sí.
+  Future<void> _colaAvance = Future<void>.value();
   String? _lastSyncErrorMessage;
 
   String? get lastSyncErrorMessage => _lastSyncErrorMessage;
@@ -130,6 +134,114 @@ class OsRepository {
     }
   }
 
+  /// Envía al backend el avance confirmado (fotos del problema, de la
+  /// solución y trabajo realizado) para que el supervisor lo vea en la web
+  /// antes del cierre. Solo se mandan los campos no nulos. Nunca lanza: lo
+  /// que no se pueda enviar queda en la cola y sale en la próxima
+  /// sincronización; el cierre manda todo de todas formas.
+  Future<void> sendProgress(
+    int osId, {
+    List<String>? fotosProblema,
+    List<String>? fotosSolucion,
+    String? trabajoEjecutado,
+    String? codigoMedidorNuevo,
+  }) {
+    final envio = _colaAvance.then((_) async {
+      try {
+        await _syncQueueStorage.savePendingOrderProgress(
+          osId: osId,
+          fotosProblema: fotosProblema?.join(','),
+          fotosSolucion: fotosSolucion?.join(','),
+          trabajoEjecutado: trabajoEjecutado,
+          codigoMedidorNuevo: codigoMedidorNuevo,
+        );
+        // Si el inicio aún no llegó, el backend rechazaría el avance: espera
+        // a la sincronización, que manda primero el inicio.
+        final inicios = await _syncQueueStorage.getPendingOrderStarts();
+        if (inicios.any((row) => row['os_id'] == osId)) {
+          _syncController.add(null);
+          return;
+        }
+        final pendientes = await _syncQueueStorage.getPendingOrderProgress();
+        for (final row in pendientes.where((r) => r['os_id'] == osId)) {
+          if (!await _enviarAvance(row)) _syncController.add(null);
+        }
+      } catch (_) {
+        // El avance es solo para monitoreo: un fallo no debe molestar al
+        // gasfitero ni bloquear el formulario.
+      }
+    });
+    _colaAvance = envio;
+    return envio;
+  }
+
+  /// Sube las fotos que falten y registra el avance. Devuelve `false` si no
+  /// hubo red (la fila queda en la cola para reintentar).
+  Future<bool> _enviarAvance(Map<String, dynamic> row) async {
+    final osId = row['os_id'] as int;
+    try {
+      final body = <String, dynamic>{};
+      final problema = row['fotos_problema'] as String?;
+      if (problema != null) {
+        body['fotos_problema_urls'] =
+            await _subirFotos(osId, problema, 'problemas');
+      }
+      final solucion = row['fotos_solucion'] as String?;
+      if (solucion != null) {
+        body['fotos_solucion_urls'] =
+            await _subirFotos(osId, solucion, 'soluciones');
+      }
+      final trabajo = row['trabajo_ejecutado'] as String?;
+      if (trabajo != null) body['trabajo_ejecutado'] = trabajo;
+      final medidor = row['codigo_medidor_nuevo'] as String?;
+      if (medidor != null && medidor.trim().isNotEmpty) {
+        body['codigo_medidor_nuevo'] = medidor.trim();
+      }
+
+      if (body.isNotEmpty) await _osApiService.registrarAvance(osId, body);
+      await _syncQueueStorage.markOrderProgressSynced(osId);
+      return true;
+    } on DioException catch (e) {
+      if (e.response != null) {
+        // Rechazado (O.S. reprogramada, anulada o foto inválida): no se
+        // reintenta. El cierre manda todo de todas formas.
+        await _syncQueueStorage.markOrderProgressSynced(osId);
+        return true;
+      }
+      return false;
+    } on StateError {
+      return false;
+    }
+  }
+
+  Future<List<String>> _subirFotos(
+      int osId, String rawPaths, String categoria) async {
+    if (rawPaths.trim().isEmpty) return const [];
+    final urls = <String>[];
+    for (final path in rawPaths.split(',')) {
+      urls.add(await _subirFoto(osId, path, categoria));
+    }
+    return urls;
+  }
+
+  /// Sube una foto una sola vez: si ya se subió al confirmar un paso, se
+  /// reutiliza la URL guardada.
+  Future<String> _subirFoto(int osId, String path, String categoria) async {
+    if (path.startsWith('/uploads') || path.startsWith('http')) return path;
+    final yaSubida = await _syncQueueStorage.getUploadedEvidenceUrl(path);
+    if (yaSubida != null) return yaSubida;
+    final url = await uploadImage(path, osId: osId, categoria: categoria);
+    if (url == null) {
+      throw StateError('No se pudo subir una fotografía pendiente.');
+    }
+    await _syncQueueStorage.saveUploadedEvidenceUrl(
+      osId: osId,
+      localPath: path,
+      url: url,
+    );
+    return url;
+  }
+
   Future<String?> uploadImage(String filePath,
       {int? osId, String? categoria}) async {
     final response = await _osApiService.uploadImage(filePath,
@@ -156,6 +268,7 @@ class OsRepository {
     String? fotosSolucionUrls,
     String? fechaEjecucionInicio,
     String? fechaEjecucionFin,
+    String? codigoMedidorNuevo,
   }) async {
     await _syncQueueStorage.insertPending(
       osId: osId,
@@ -172,6 +285,7 @@ class OsRepository {
       fotosSolucionUrls: fotosSolucionUrls,
       fechaEjecucionInicio: fechaEjecucionInicio,
       fechaEjecucionFin: fechaEjecucionFin,
+      codigoMedidorNuevo: codigoMedidorNuevo,
     );
     _syncController.add(null);
   }
@@ -197,6 +311,7 @@ class OsRepository {
       await _syncPendingOrderStarts();
       // Después del inicio (el backend exige EN_PROCESO) y antes del cierre.
       await _syncPendingOrderLocations();
+      await _syncPendingOrderProgress();
       final pending = await _syncQueueStorage.getPending();
       for (final report in pending) {
         try {
@@ -212,6 +327,7 @@ class OsRepository {
             areProblemPhotos: false,
           );
 
+          final medidor = report['codigo_medidor_nuevo'] as String?;
           final response = await _osApiService.finalizarOrden(
             osId,
             {
@@ -228,6 +344,8 @@ class OsRepository {
               'fotos_solucion_urls': fotosSolucion ?? [],
               'fecha_ejecucion_inicio': report['fecha_ejecucion_inicio'],
               'fecha_ejecucion_fin': report['fecha_ejecucion_fin'],
+              if (medidor != null && medidor.trim().isNotEmpty)
+                'codigo_medidor_nuevo': medidor.trim(),
             },
           );
 
@@ -240,8 +358,10 @@ class OsRepository {
             }
             await _syncQueueStorage.markSynced(osId);
             await _syncQueueStorage.markOrderStartSynced(osId);
-            // El cierre ya lleva la ubicación: no hace falta reenviarla.
+            // El cierre ya lleva la ubicación y el avance: no se reenvían.
             await _syncQueueStorage.markOrderLocationSynced(osId);
+            await _syncQueueStorage.markOrderProgressSynced(osId);
+            await _syncQueueStorage.clearUploadedEvidence(osId);
 
             // Eliminar los archivos locales para liberar espacio
             final String? rutaEvidencias =
@@ -294,6 +414,7 @@ class OsRepository {
         if (serverStatus == 'COMPLETADO') {
           await _syncQueueStorage.markSynced(osId);
           await _syncQueueStorage.markOrderLocationSynced(osId);
+          await _syncQueueStorage.markOrderProgressSynced(osId);
         }
         await _syncQueueStorage.upsertAssignedOrderCache(order);
       }
@@ -348,6 +469,23 @@ class OsRepository {
     }
   }
 
+  Future<void> _syncPendingOrderProgress() async {
+    // Por la misma cola que los envíos al confirmar un paso.
+    final envio = _colaAvance.then((_) async {
+      final pendientes = await _syncQueueStorage.getPendingOrderProgress();
+      for (final row in pendientes) {
+        try {
+          await _enviarAvance(row);
+        } catch (_) {
+          // Un avance con problemas (p. ej. una foto borrada del celular) no
+          // debe frenar el envío de los cierres.
+        }
+      }
+    });
+    _colaAvance = envio.catchError((_) {});
+    await envio;
+  }
+
   Future<List<String>?> _uploadPendingPhotos({
     required int osId,
     required String? rawPaths,
@@ -357,22 +495,16 @@ class OsRepository {
 
     final photos = rawPaths.split(',');
 
-    final uploadTasks = photos.map((path) async {
-      if (path.startsWith('/uploads') || path.startsWith('http')) {
-        return path;
-      }
-
+    final uploadTasks = photos.map((path) {
       String categoria = areProblemPhotos ? 'problemas' : 'soluciones';
       if (path.contains('signature_')) {
         categoria = 'firma';
+      } else if (path.contains('conformidad_')) {
+        // Conformidad del usuario en una O.T.
+        categoria = 'conformidad';
       }
-
-      final uploadedUrl =
-          await uploadImage(path, osId: osId, categoria: categoria);
-      if (uploadedUrl == null) {
-        throw StateError('No se pudo subir una fotografía pendiente.');
-      }
-      return uploadedUrl;
+      // Las fotos enviadas como avance ya están subidas: se reutiliza la URL.
+      return _subirFoto(osId, path, categoria);
     }).toList();
 
     final uploadedPhotos = await Future.wait(uploadTasks);
@@ -428,6 +560,7 @@ class OsRepository {
   Os _toDomain(OsDto dto) {
     return Os(
       id: dto.id,
+      tipoOrden: dto.tipoOrden ?? 'OS',
       numeroOrden: dto.numeroOrden,
       reclamoId: dto.reclamoId,
       supervisorId: dto.supervisorId,
@@ -455,6 +588,17 @@ class OsRepository {
       responsable: dto.responsable != null
           ? _responsableToDomain(dto.responsable!)
           : null,
+      codigoMedidorNuevo: dto.codigoMedidorNuevo,
+      instalacionAgua: dto.instalacionAgua,
+      instalacionDesague: dto.instalacionDesague,
+      otroTrabajo: dto.otroTrabajo,
+      trabajoAEjecutar: dto.trabajoAEjecutar,
+      ubicacion: dto.ubicacion,
+      propietario: dto.propietario,
+      firmaSupervisorUrl: dto.firmaSupervisorUrl,
+      firmaJefeCuadrillaUrl: dto.firmaJefeCuadrillaUrl,
+      firmaUsuarioUrl: dto.firmaUsuarioUrl,
+      supervisorNombre: dto.supervisorNombre,
     );
   }
 

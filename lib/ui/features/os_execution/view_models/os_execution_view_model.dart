@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/fecha_servidor.dart';
 import '../../../../domain/models/os.dart';
+import '../../../../domain/models/os_tipo.dart';
 import '../../../../domain/use_cases/save_os_report_use_case.dart';
 import '../../../../data/repositories/os_repository.dart';
 import '../../../../data/services/sync_queue_storage_service.dart';
@@ -53,6 +54,10 @@ class OsExecutionViewModel extends ChangeNotifier {
   final TextEditingController comentariosInstruccionesController =
       TextEditingController();
 
+  /// Solo O.T.: número del medidor que instala el técnico al iniciar el
+  /// trabajo. Se guarda en el borrador y se envía con el avance/cierre.
+  final TextEditingController numeroMedidorController = TextEditingController();
+
   final ImagePicker _picker = ImagePicker();
 
   double? latitud;
@@ -87,12 +92,93 @@ class OsExecutionViewModel extends ChangeNotifier {
   bool _isSubmitting = false;
   bool get isSubmitting => _isSubmitting;
 
+  /// Firma registrada en el cierre. En una O.S. es la conformidad del
+  /// usuario (opcional); en una O.T. es la del jefe de cuadrilla
+  /// (obligatoria).
   Uint8List? _userSignature;
   Uint8List? get userSignature => _userSignature;
+
+  /// `true` cuando es una orden de trabajo (Distribución).
+  bool get esOt => os.esOt;
+
+  /// En la O.T. la firma del jefe de cuadrilla es obligatoria para cerrar.
+  bool get firmaObligatoria => esOt;
+
+  /// Carpeta donde se guarda la firma (`signature_<id>.png`) hasta enviarla.
+  final Future<Directory> Function() _directorioFirma;
+
+  Future<File> _archivoFirma() async =>
+      File('${(await _directorioFirma()).path}/signature_${os.id}.png');
 
   void setSignature(Uint8List? bytes) {
     _userSignature = bytes;
     _notificar();
+  }
+
+  /// Guarda la firma en memoria y en un archivo, para que no se pierda si
+  /// la pantalla o la app se reinician antes de finalizar.
+  Future<void> guardarFirma(Uint8List bytes) async {
+    _userSignature = bytes;
+    _errorMsg = null;
+    _notificar();
+    try {
+      await (await _archivoFirma()).writeAsBytes(bytes, flush: true);
+    } catch (e) {
+      debugPrint('No se pudo guardar la firma de la orden ${os.id}: $e');
+    }
+  }
+
+  Future<void> eliminarFirma() async {
+    _userSignature = null;
+    _notificar();
+    try {
+      final archivo = await _archivoFirma();
+      if (archivo.existsSync()) await archivo.delete();
+    } catch (_) {}
+  }
+
+  /// Solo O.T.: firma de conformidad del usuario que recibe el trabajo
+  /// (opcional). Se envía como `conformidad_<id>.png`.
+  Uint8List? _firmaConformidad;
+  Uint8List? get firmaConformidad => _firmaConformidad;
+
+  Future<File> _archivoConformidad() async =>
+      File('${(await _directorioFirma()).path}/conformidad_${os.id}.png');
+
+  Future<void> guardarFirmaConformidad(Uint8List bytes) async {
+    _firmaConformidad = bytes;
+    _notificar();
+    try {
+      await (await _archivoConformidad()).writeAsBytes(bytes, flush: true);
+    } catch (e) {
+      debugPrint('No se pudo guardar la conformidad de la orden ${os.id}: $e');
+    }
+  }
+
+  Future<void> eliminarFirmaConformidad() async {
+    _firmaConformidad = null;
+    _notificar();
+    try {
+      final archivo = await _archivoConformidad();
+      if (archivo.existsSync()) await archivo.delete();
+    } catch (_) {}
+  }
+
+  Future<void> _restaurarFirma() async {
+    try {
+      final archivo = await _archivoFirma();
+      if (archivo.existsSync()) {
+        _userSignature = await archivo.readAsBytes();
+      }
+      if (esOt) {
+        final conformidad = await _archivoConformidad();
+        if (conformidad.existsSync()) {
+          _firmaConformidad = await conformidad.readAsBytes();
+        }
+      }
+    } catch (_) {
+      // Sin acceso al almacenamiento: se vuelve a firmar.
+    }
   }
 
   /// Carga asíncrona del borrador. Permite esperar a que el formulario esté
@@ -112,7 +198,9 @@ class OsExecutionViewModel extends ChangeNotifier {
     OsRepository? osRepository,
     DateTime Function()? clock,
     Future<bool> Function()? activarGps,
+    Future<Directory> Function()? directorioFirma,
   })  : _saveOsReportUseCase = saveOsReportUseCase,
+        _directorioFirma = directorioFirma ?? getTemporaryDirectory,
         _syncQueueStorageService = syncQueueStorageService,
         _osRepository = osRepository,
         _clock = clock ?? DateTime.now,
@@ -127,6 +215,7 @@ class OsExecutionViewModel extends ChangeNotifier {
     observacionesController.addListener(_onFieldChanged);
     comentariosInstruccionesController.addListener(_onFieldChanged);
     evidenciasController.addListener(_onFieldChanged);
+    numeroMedidorController.addListener(_onFieldChanged);
   }
 
   Future<void> _initDraft() async {
@@ -189,6 +278,14 @@ class OsExecutionViewModel extends ChangeNotifier {
         }
       }
 
+      // Número de medidor: el borrador manda si el técnico ya escribió algo;
+      // si no, se muestra lo que el supervisor haya dejado en la O.T.
+      final medidorDraft = draft?['codigo_medidor_nuevo'] as String?;
+      numeroMedidorController.text =
+          (medidorDraft?.trim().isNotEmpty ?? false)
+              ? medidorDraft!.trim()
+              : (os.codigoMedidorNuevo ?? '');
+
       // La ubicación puede venir del borrador local o de la propia orden (por
       // ejemplo si la O.S. ya fue reportada al servidor en una visita
       // anterior, o si el borrador local fue pisado por un reporte ya
@@ -201,6 +298,9 @@ class OsExecutionViewModel extends ChangeNotifier {
       }
       // Persist before editing anything, so reopening resumes the same start.
       if (persistStart) await saveDraft();
+      // En la O.T. la firma es obligatoria: si la app se reinició antes de
+      // finalizar, se recupera para no pedirla de nuevo.
+      if (firmaObligatoria) await _restaurarFirma();
     } catch (e) {
       // Un borrador corrupto no debe dejar el formulario inservible.
       debugPrint('No se pudo restaurar el borrador de la O.S. ${os.id}: $e');
@@ -253,7 +353,8 @@ class OsExecutionViewModel extends ChangeNotifier {
   //   1. Fotos del problema
   //   2. Fotos de la solución
   //   3. Trabajo ejecutado (obligatorio) + información adicional (opcional)
-  //   4. Hora de finalización + firma (opcional)
+  //   4. Hora de finalización + firma (opcional en la O.S.; en la O.T. la
+  //      firma del jefe de cuadrilla es obligatoria)
   // ---------------------------------------------------------------------
 
   /// Cantidad total de pasos del formulario.
@@ -292,7 +393,7 @@ class OsExecutionViewModel extends ChangeNotifier {
       case 3:
         return trabajoEjecutadoController.text.trim().isNotEmpty;
       case 4:
-        return fechaFin != null;
+        return fechaFin != null && (!firmaObligatoria || _userSignature != null);
       default:
         return false;
     }
@@ -340,8 +441,43 @@ class OsExecutionViewModel extends ChangeNotifier {
         ubicacionCapturadaEn!,
       ));
     }
+    _enviarAvance(paso);
     _notificar();
     return true;
+  }
+
+  /// Manda a la web lo confirmado en los pasos 2, 3 y 4 (fotos del problema,
+  /// de la solución y trabajo realizado) para el monitoreo en campo. Va en
+  /// segundo plano: el gasfitero no espera ni ve errores de red.
+  void _enviarAvance(int paso) {
+    final repo = _osRepository;
+    if (repo == null) return;
+
+    // En el Paso 1 el técnico registra el medidor nuevo de la O.T. Se manda
+    // como avance para que el supervisor lo vea antes del cierre.
+    if (paso == 0) {
+      final medidor = numeroMedidorController.text.trim();
+      if (esOt && medidor.isNotEmpty) {
+        unawaited(repo.sendProgress(
+          os.id,
+          codigoMedidorNuevo: medidor,
+        ));
+      }
+      return;
+    }
+    if (paso < 1 || paso > 3) return;
+    unawaited(repo.sendProgress(
+      os.id,
+      fotosProblema: paso == 1 ? List.of(_fotosProblema) : null,
+      fotosSolucion: paso == 2 ? List.of(_fotosSolucion) : null,
+      trabajoEjecutado:
+          paso == 3 ? trabajoEjecutadoController.text.trim() : null,
+    ));
+  }
+
+  /// Si cambian las fotos de un paso ya confirmado, la web se actualiza.
+  void _reenviarFotosSiConfirmado(int paso) {
+    if (pasoConfirmado(paso)) _enviarAvance(paso);
   }
 
   /// Recalcula hasta dónde puede avanzar el formulario a partir de los pasos
@@ -389,7 +525,8 @@ class OsExecutionViewModel extends ChangeNotifier {
       case 3:
         return 'Describa el trabajo ejecutado.';
       case 4:
-        return 'Registre la hora de finalización.';
+        if (fechaFin == null) return 'Registre la hora de finalización.';
+        return 'Registre la firma del jefe de cuadrilla.';
       default:
         return 'Complete este paso para continuar.';
     }
@@ -459,6 +596,7 @@ class OsExecutionViewModel extends ChangeNotifier {
           ? null
           : (_pasosConfirmados.toList()..sort()).join(','),
       ubicacionCapturadaEn: ubicacionCapturadaEn,
+      codigoMedidorNuevo: numeroMedidorController.text.trim(),
     );
   }
 
@@ -583,6 +721,7 @@ class OsExecutionViewModel extends ChangeNotifier {
     _fotosProblema.add(path);
     _errorMsg = null;
     await saveDraft();
+    _reenviarFotosSiConfirmado(1);
     _notificar();
   }
 
@@ -606,6 +745,7 @@ class OsExecutionViewModel extends ChangeNotifier {
     _fotosSolucion.add(path);
     _errorMsg = null;
     await saveDraft();
+    _reenviarFotosSiConfirmado(2);
     _notificar();
   }
 
@@ -613,6 +753,7 @@ class OsExecutionViewModel extends ChangeNotifier {
     if (index < 0 || index >= _fotosProblema.length) return;
     _fotosProblema.removeAt(index);
     saveDraft();
+    _reenviarFotosSiConfirmado(1);
     _notificar();
   }
 
@@ -620,6 +761,7 @@ class OsExecutionViewModel extends ChangeNotifier {
     if (index < 0 || index >= _fotosSolucion.length) return;
     _fotosSolucion.removeAt(index);
     saveDraft();
+    _reenviarFotosSiConfirmado(2);
     _notificar();
   }
 
@@ -651,12 +793,22 @@ class OsExecutionViewModel extends ChangeNotifier {
 
     try {
       final solutionPhotos = List<String>.from(_fotosSolucion);
-      if (_userSignature != null) {
-        final tempDir = await getTemporaryDirectory();
-        final file = File('${tempDir.path}/signature_${os.id}.png');
-        if (file.existsSync()) {
-          solutionPhotos.add(file.path);
+      final firma = _userSignature;
+      if (firma != null) {
+        // La firma viaja con las fotos de la solución (categoría "firma").
+        // Se reescribe por si el sistema limpió la carpeta temporal.
+        final file = await _archivoFirma();
+        if (!file.existsSync()) await file.writeAsBytes(firma, flush: true);
+        solutionPhotos.add(file.path);
+      }
+      final conformidad = esOt ? _firmaConformidad : null;
+      if (conformidad != null) {
+        // Categoría "conformidad": el servidor la guarda aparte.
+        final file = await _archivoConformidad();
+        if (!file.existsSync()) {
+          await file.writeAsBytes(conformidad, flush: true);
         }
+        solutionPhotos.add(file.path);
       }
 
       await _saveOsReportUseCase(
@@ -677,6 +829,8 @@ class OsExecutionViewModel extends ChangeNotifier {
             solutionPhotos.isNotEmpty ? solutionPhotos.join(',') : null,
         fechaEjecucionInicio: fechaInicio?.toUtc().toIso8601String(),
         fechaEjecucionFin: fechaFin?.toUtc().toIso8601String(),
+        codigoMedidorNuevo:
+            esOt ? numeroMedidorController.text.trim() : null,
       );
 
       // Si todo fue exitoso y la sincronización no arrojó excepción no capturada
@@ -715,6 +869,7 @@ class OsExecutionViewModel extends ChangeNotifier {
     observacionesController.removeListener(_onFieldChanged);
     comentariosInstruccionesController.removeListener(_onFieldChanged);
     evidenciasController.removeListener(_onFieldChanged);
+    numeroMedidorController.removeListener(_onFieldChanged);
 
     insumosController.dispose();
     observacionesController.dispose();
@@ -722,6 +877,7 @@ class OsExecutionViewModel extends ChangeNotifier {
     trabajoEjecutadoController.dispose();
     problemasSolucionesController.dispose();
     comentariosInstruccionesController.dispose();
+    numeroMedidorController.dispose();
     super.dispose();
   }
 }
