@@ -11,6 +11,7 @@ import 'package:hydra/ui/features/os_execution/view_models/os_execution_view_mod
 class _FakeSaveOsReportUseCase implements SaveOsReportUseCase {
   String? fotosSolucionEnviadas;
   String? codigoMedidorEnviado;
+  Exception? falla;
 
   @override
   Future<void> call({
@@ -32,6 +33,7 @@ class _FakeSaveOsReportUseCase implements SaveOsReportUseCase {
   }) async {
     fotosSolucionEnviadas = fotosSolucionUrls;
     codigoMedidorEnviado = codigoMedidorNuevo;
+    if (falla case final error?) throw error;
   }
 
   @override
@@ -45,8 +47,10 @@ class _FakeSyncQueueStorageService implements SyncQueueStorageService {
   @override
   Future<Map<String, dynamic>?> getDraft(int osId) async => null;
 
+  final borradoresBorrados = <int>[];
+
   @override
-  Future<void> deleteDraft(int osId) async {}
+  Future<void> deleteDraft(int osId) async => borradoresBorrados.add(osId);
 
   @override
   Future<void> saveDraft({
@@ -97,11 +101,12 @@ void main() {
   });
 
   Future<OsExecutionViewModel> crear(Os os,
-      {_FakeSaveOsReportUseCase? save}) async {
+      {_FakeSaveOsReportUseCase? save,
+      _FakeSyncQueueStorageService? cola}) async {
     final vm = OsExecutionViewModel(
       os: os,
       saveOsReportUseCase: save ?? _FakeSaveOsReportUseCase(),
-      syncQueueStorageService: _FakeSyncQueueStorageService(),
+      syncQueueStorageService: cola ?? _FakeSyncQueueStorageService(),
       directorioFirma: () async => carpeta,
     );
     await vm.listo;
@@ -119,6 +124,23 @@ void main() {
     vm.confirmarPaso(3);
     vm.updateFechaFin(vm.fechaInicio!.add(const Duration(hours: 1)));
   }
+
+  test('un cierre sin conexión avisa que quedó pendiente de envío', () async {
+    final save = _FakeSaveOsReportUseCase()
+      ..falla = const CierrePendienteException();
+    final cola = _FakeSyncQueueStorageService();
+    final vm = await crear(_ot, save: save, cola: cola);
+    vm.numeroMedidorController.text = 'MED-1234';
+    completarHastaCierre(vm);
+    await vm.guardarFirma(_firma);
+
+    expect(await vm.submit(), isTrue);
+    expect(vm.errorMsg, contains('pendiente de envío'));
+    expect(vm.isSubmitting, isFalse);
+    // Ya está en la cola: no debe quedar además como borrador.
+    expect(cola.borradoresBorrados, [_ot.id]);
+    vm.dispose();
+  });
 
   group('Datos de la O.T.', () {
     test('muestra el número de medidor que ya trae la O.T.', () async {
