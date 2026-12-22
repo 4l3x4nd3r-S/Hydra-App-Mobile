@@ -840,6 +840,14 @@ class OsExecutionViewModel extends ChangeNotifier {
       _isSubmitting = false;
       _notificar();
       return true;
+    } on CierrePendienteException {
+      // El cierre está en la cola: el borrador ya no hace falta.
+      await _syncQueueStorageService.deleteDraft(os.id);
+      _isSubmitting = false;
+      _errorMsg =
+          'Orden guardada en el teléfono, pendiente de envío. Se enviará cuando haya conexión.';
+      _notificar();
+      return true;
     } catch (e) {
       _isSubmitting = false;
       _errorMsg =

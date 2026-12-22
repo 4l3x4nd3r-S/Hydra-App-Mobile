@@ -2,6 +2,11 @@ import 'dart:async';
 
 import '../../data/repositories/os_repository.dart';
 
+/// El cierre quedó guardado en el teléfono, pero el servidor aún no lo recibió.
+class CierrePendienteException implements Exception {
+  const CierrePendienteException();
+}
+
 class SaveOsReportUseCase {
   final OsRepository _osRepository;
 
@@ -44,5 +49,9 @@ class SaveOsReportUseCase {
     );
     // Se espera la sincronización para subir al sistema de inmediato si hay red.
     await _osRepository.triggerSync();
+    final pendientes = await _osRepository.getPendingReports();
+    if (pendientes.any((reporte) => reporte.osId == osId)) {
+      throw const CierrePendienteException();
+    }
   }
 }

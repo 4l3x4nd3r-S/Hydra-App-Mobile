@@ -8,12 +8,33 @@ on:
       - 'lib/**'
       - 'pubspec.yaml'
       - 'android/**'
+  # En un pull request solo corren las pruebas; no se distribuye nada.
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 
 jobs:
+  pruebas:
+    name: Pruebas de la app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: 'stable'
+          flutter-version: '3.50.0'
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
   build-and-deploy:
     name: Build & Deploy to Firebase
+    # Antes se distribuía aunque las pruebas fallaran.
+    needs: pruebas
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
