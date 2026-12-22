@@ -46,6 +46,7 @@ void main() {
     expect(api.intentos, 1);
     expect(await repo.getPendingReports(), hasLength(1));
     // Pero la pantalla solo distingue este caso si recibe un error.
-    expect(aviso, isNotNull, reason: 'La vista mostrará "finalizada y enviada"');
+    expect(aviso, isA<CierrePendienteException>(),
+        reason: 'La vista mostrará "finalizada y enviada"');
   });
 }
