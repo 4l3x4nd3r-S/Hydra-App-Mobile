@@ -263,6 +263,8 @@ class _OsInboxBodyState extends State<_OsInboxBody>
                 controller: _tabController,
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
+                // El efecto al pulsar sigue la forma redondeada de la barra.
+                splashBorderRadius: BorderRadius.circular(24),
                 indicator: BoxDecoration(
                   color: c.primary,
                   borderRadius: BorderRadius.circular(24),

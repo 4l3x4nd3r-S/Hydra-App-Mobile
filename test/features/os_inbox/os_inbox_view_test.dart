@@ -108,6 +108,10 @@ void main() {
       findsOneWidget,
     );
 
+    // El efecto al pulsar es redondeado, como la barra.
+    expect(tester.widget<TabBar>(tabBar).splashBorderRadius,
+        BorderRadius.circular(24));
+
     // La bandeja de órdenes se conserva como primer apartado.
     expect(find.text('ACTIVAS'), findsOneWidget);
     expect(find.text('ARCHIVADAS'), findsOneWidget);
