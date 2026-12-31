@@ -122,6 +122,7 @@ void main() {
     vm.confirmarPaso(2);
     vm.trabajoEjecutadoController.text = 'Conexión instalada';
     vm.confirmarPaso(3);
+    vm.updateFechaInicio(DateTime.now().subtract(const Duration(hours: 2)));
     vm.updateFechaFin(vm.fechaInicio!.add(const Duration(hours: 1)));
   }
 
@@ -139,6 +140,17 @@ void main() {
     expect(vm.isSubmitting, isFalse);
     // Ya está en la cola: no debe quedar además como borrador.
     expect(cola.borradoresBorrados, [_ot.id]);
+    vm.dispose();
+  });
+
+  test('no envía un borrador con hora de finalización futura', () async {
+    final vm = await crear(_ot);
+    completarHastaCierre(vm);
+    await vm.guardarFirma(_firma);
+    vm.fechaFin = DateTime.now().add(const Duration(hours: 1));
+
+    expect(await vm.submit(), isFalse);
+    expect(vm.errorMsg, contains('posterior a la hora actual'));
     vm.dispose();
   });
 

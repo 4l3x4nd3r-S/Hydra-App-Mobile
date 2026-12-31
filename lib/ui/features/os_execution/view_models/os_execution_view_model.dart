@@ -606,6 +606,9 @@ class OsExecutionViewModel extends ChangeNotifier {
     _notificar();
   }
 
+  static const _finFuturo =
+      'La hora de finalización no puede ser posterior a la hora actual.';
+
   bool updateFechaInicio(DateTime date) {
     if (date.isAfter(_clock())) {
       _errorMsg = 'La hora de inicio no puede ser posterior a la hora actual.';
@@ -619,19 +622,25 @@ class OsExecutionViewModel extends ChangeNotifier {
     return true;
   }
 
-  void updateFechaFin(DateTime date) {
+  bool updateFechaFin(DateTime date) {
+    if (date.isAfter(_clock())) {
+      _errorMsg = _finFuturo;
+      _notificar();
+      return false;
+    }
     // La finalización debe ser posterior al inicio. Se valida con el mismo
     // criterio que usa `submit()` para que el selector de hora y el envío
     // no se contradigan.
     if (fechaInicio != null && !date.isAfter(fechaInicio!)) {
       _errorMsg = 'La finalización no puede ser anterior al inicio';
       _notificar();
-      return;
+      return false;
     }
     fechaFin = date;
     _errorMsg = null;
     saveDraft();
     _notificar();
+    return true;
   }
 
   void finalizarAhora() {
@@ -783,6 +792,13 @@ class OsExecutionViewModel extends ChangeNotifier {
     if (!fechaFin!.isAfter(fechaInicio!)) {
       _errorMsg =
           'La finalización debe ser posterior a la fecha y hora de inicio';
+      _notificar();
+      return false;
+    }
+
+    // Un borrador guardado antes de esta validación puede traer una hora futura.
+    if (fechaFin!.isAfter(_clock())) {
+      _errorMsg = _finFuturo;
       _notificar();
       return false;
     }

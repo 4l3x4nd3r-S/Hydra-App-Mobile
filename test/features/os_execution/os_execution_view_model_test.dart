@@ -68,4 +68,20 @@ void main() {
     expect(viewModel.errorMsg, contains('anterior al inicio'));
     viewModel.dispose();
   });
+
+  test('rechaza una finalizacion futura y conserva la hora anterior', () async {
+    final viewModel = _createViewModel();
+    await viewModel.listo;
+    final ahora = DateTime.now();
+    viewModel.updateFechaInicio(ahora.subtract(const Duration(hours: 2)));
+    final fin = ahora.subtract(const Duration(hours: 1));
+    expect(viewModel.updateFechaFin(fin), isTrue);
+
+    expect(
+        viewModel.updateFechaFin(ahora.add(const Duration(hours: 1))), isFalse);
+
+    expect(viewModel.fechaFin, fin);
+    expect(viewModel.errorMsg, contains('posterior a la hora actual'));
+    viewModel.dispose();
+  });
 }
