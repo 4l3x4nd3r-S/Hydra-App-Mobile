@@ -409,8 +409,15 @@ class _OsExecutionBodyState extends State<_OsExecutionBody> {
                                         'Hora de finalización',
                                         vm.fechaFin,
                                         (date) {
-                                          vm.updateFechaFin(date);
-                                          return true;
+                                          final updated =
+                                              vm.updateFechaFin(date);
+                                          if (!updated && vm.errorMsg != null) {
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(SnackBar(
+                                                    content:
+                                                        Text(vm.errorMsg!)));
+                                          }
+                                          return updated;
                                         },
                                         baseDate: vm.fechaFin ?? DateTime.now(),
                                         minimumDate: vm.fechaInicio,
